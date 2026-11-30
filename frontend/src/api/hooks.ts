@@ -1,10 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { request } from '@/api/client'
+import { ApiError, request } from '@/api/client'
 import type {
   AbsenceDto,
+  ActionDetailResponse,
+  ActionTypeDto,
   AuditEntryDto,
   BoardResponse,
+  BudgetDto,
+  BudgetInput,
   CreateAbsenceInput,
+  CreateActionInput,
   CreateProjectInput,
   CreateTaskInput,
   CreateTimeEntryInput,
@@ -22,15 +27,20 @@ import type {
   NotificationDto,
   OneOnOneDto,
   OrgDto,
+  OutcomeSummaryDto,
   PageResponse,
   ProjectDto,
   RatingDto,
   RecommendationView,
-  RiskSnapshotView,
+  RiskCardResponse,
+  RiskCostResponse,
+  RiskRadarResponse,
+  RiskView,
   Role,
   SaveRatingsInput,
   SaveTimeEntryInput,
   SignalSnapshotView,
+  SimulateResponse,
   SurveyRoundDto,
   TaskDetailResponse,
   TaskDto,
@@ -54,9 +64,14 @@ export const keys = {
   org: ['org'] as const,
   risk: (params: Record<string, unknown>) => ['risk', params] as const,
   riskCard: (id: string) => ['risk', id] as const,
+  riskCost: ['risk', 'cost'] as const,
+  riskSimulation: (id: string, features: Record<string, number>) => ['risk', 'simulate', id, features] as const,
   recommendations: ['recommendations'] as const,
   actions: (params: Record<string, unknown>) => ['actions', params] as const,
   action: (id: string) => ['actions', id] as const,
+  actionTypes: ['action-types'] as const,
+  budgets: ['budgets'] as const,
+  outcomes: (periodMonths: number) => ['outcomes', periodMonths] as const,
   projects: (params: Record<string, unknown>) => ['projects', 'list', params] as const,
   project: (id: string) => ['projects', id] as const,
   board: (id: string, params: Record<string, unknown>) => ['projects', id, 'board', params] as const,
@@ -91,12 +106,24 @@ function toQuery(params: QueryParams): string {
   return query ? `?${query}` : ''
 }
 
+/**
+ * Часть списков бэкенд отдаёт конвертом `{items,page,size,total}`, часть — массивом.
+ * Клиент принимает оба варианта, чтобы не зависеть от версии сборки.
+ */
+function asPage<T>(data: PageResponse<T> | T[]): PageResponse<T> {
+  if (Array.isArray(data)) {
+    return { items: data, page: 0, size: data.length, total: data.length }
+  }
+  return data
+}
+
 /* ------------------------------ Сотрудники ------------------------------ */
 
 export function useEmployees(params: EmployeeListParams = {}, enabled = true) {
   return useQuery({
     queryKey: keys.employees({ ...params }),
-    queryFn: () => request<PageResponse<EmployeeDto>>(`/employees${toQuery({ ...params })}`),
+    queryFn: () =>
+      request<PageResponse<EmployeeDto> | EmployeeDto[]>(`/employees${toQuery({ ...params })}`).then(asPage),
     enabled,
     placeholderData: (previous) => previous,
   })
@@ -157,15 +184,56 @@ export function useOrg() {
 export function useRisk(params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.risk(params),
-    queryFn: () => request<PageResponse<RiskSnapshotView>>(`/risk${toQuery(params)}`),
+    queryFn: () => request<RiskRadarResponse>(`/risk${toQuery(params)}`),
   })
 }
 
 export function useRiskCard(employeeId: string | undefined) {
   return useQuery({
     queryKey: keys.riskCard(employeeId ?? ''),
-    queryFn: () => request<RiskSnapshotView & { history?: RiskSnapshotView[] }>(`/risk/${employeeId}`),
+    queryFn: async (): Promise<RiskCardResponse> => {
+      const data = await request<RiskCardResponse | RiskView>(`/risk/${employeeId}`)
+      return 'snapshot' in data
+        ? { snapshot: data.snapshot, history: data.history ?? [] }
+        : { snapshot: data, history: [] }
+    },
     enabled: Boolean(employeeId),
+    retry: false,
+  })
+}
+
+/** Стоимость под риском (5.11): запрашивается только при `salary.read`. */
+export function useRiskCost(enabled = true) {
+  return useQuery({
+    queryKey: keys.riskCost,
+    queryFn: () => request<RiskCostResponse>('/risk/cost'),
+    enabled,
+    retry: false,
+    staleTime: 60_000,
+  })
+}
+
+/**
+ * «Что если» (FR-RSK-9): расчёт на сервере. `signal` из TanStack Query отменяет предыдущий запрос,
+ * когда набор признаков меняется — дебаунс делает вызывающий экран.
+ */
+export function useRiskSimulation(
+  employeeId: string | undefined,
+  features: Record<string, number> | null,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: keys.riskSimulation(employeeId ?? '', features ?? {}),
+    queryFn: ({ signal }) =>
+      request<SimulateResponse>('/risk/simulate', {
+        method: 'POST',
+        body: { employeeId, features },
+        signal,
+      }),
+    enabled: Boolean(employeeId && features) && enabled,
+    retry: false,
+    staleTime: 0,
+    placeholderData: (previous) => previous,
   })
 }
 
@@ -182,19 +250,13 @@ export function useRecalculate(employeeId?: string) {
   })
 }
 
-export function useSimulateRisk() {
-  return useMutation({
-    mutationFn: (body: { employeeId: string; features: Record<string, number> }) =>
-      request<{ probability: number; score: number; level: string }>('/risk/simulate', { method: 'POST', body }),
-  })
-}
-
 /* ------------------------------- Действия ------------------------------- */
 
 export function useActions(params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.actions(params),
-    queryFn: () => request<PageResponse<HrActionDto>>(`/actions${toQuery(params)}`),
+    queryFn: () =>
+      request<PageResponse<HrActionDto> | HrActionDto[]>(`/actions${toQuery(params)}`).then(asPage),
     placeholderData: (previous) => previous,
   })
 }
@@ -202,8 +264,19 @@ export function useActions(params: QueryParams = {}) {
 export function useAction(id: string | undefined) {
   return useQuery({
     queryKey: keys.action(id ?? ''),
-    queryFn: () => request<HrActionDto & { events?: unknown[] }>(`/actions/${id}`),
+    queryFn: () => request<ActionDetailResponse>(`/actions/${id}`),
     enabled: Boolean(id),
+    retry: false,
+  })
+}
+
+export function useActionTypes(enabled = true) {
+  return useQuery({
+    queryKey: keys.actionTypes,
+    queryFn: () => request<ActionTypeDto[]>('/action-types'),
+    enabled,
+    staleTime: 10 * 60_000,
+    retry: false,
   })
 }
 
@@ -211,10 +284,12 @@ export function useActionTransition(id: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ transition, body }: { transition: string; body?: Record<string, unknown> }) =>
-      request<HrActionDto>(`/actions/${id}/${transition}`, { method: 'POST', body: body ?? {} }),
+      request<ActionDetailResponse>(`/actions/${id}/${transition}`, { method: 'POST', body: body ?? {} }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['actions'] })
       queryClient.invalidateQueries({ queryKey: keys.action(id) })
+      queryClient.invalidateQueries({ queryKey: keys.budgets })
+      queryClient.invalidateQueries({ queryKey: ['outcomes'] })
       queryClient.invalidateQueries({ queryKey: keys.me })
       queryClient.invalidateQueries({ queryKey: keys.queue })
     },
@@ -224,11 +299,62 @@ export function useActionTransition(id: string) {
 export function useCreateAction() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: Record<string, unknown>) => request<HrActionDto>('/actions', { method: 'POST', body }),
+    mutationFn: ({ body, idempotencyKey }: { body: CreateActionInput; idempotencyKey?: string }) =>
+      request<ActionDetailResponse>('/actions', {
+        method: 'POST',
+        body,
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['actions'] })
       queryClient.invalidateQueries({ queryKey: keys.queue })
+      queryClient.invalidateQueries({ queryKey: keys.budgets })
     },
+  })
+}
+
+/* -------------------------------- Бюджет -------------------------------- */
+
+export function useBudgets(enabled = true) {
+  return useQuery({
+    queryKey: keys.budgets,
+    queryFn: () => request<BudgetDto[]>('/budgets'),
+    enabled,
+    retry: false,
+  })
+}
+
+export function useCreateBudget() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: BudgetInput) => request<BudgetDto>('/budgets', { method: 'POST', body }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.budgets })
+      queryClient.invalidateQueries({ queryKey: ['outcomes'] })
+    },
+  })
+}
+
+export function useUpdateBudget() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: BudgetInput }) =>
+      request<BudgetDto>(`/budgets/${id}`, { method: 'PUT', body }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.budgets })
+      queryClient.invalidateQueries({ queryKey: ['outcomes'] })
+    },
+  })
+}
+
+/* ---------------------------- Результаты мер ----------------------------- */
+
+export function useOutcomes(periodMonths: number, enabled = true) {
+  return useQuery({
+    queryKey: keys.outcomes(periodMonths),
+    queryFn: () => request<OutcomeSummaryDto>(`/outcomes/summary${toQuery({ period: periodMonths })}`),
+    enabled,
+    retry: false,
   })
 }
 
@@ -237,7 +363,8 @@ export function useCreateAction() {
 export function useProjects(params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.projects(params),
-    queryFn: () => request<PageResponse<ProjectDto>>(`/projects${toQuery(params)}`),
+    queryFn: () =>
+      request<PageResponse<ProjectDto> | ProjectDto[]>(`/projects${toQuery(params)}`).then(asPage),
   })
 }
 
@@ -375,7 +502,8 @@ function moveTaskOnBoard(board: BoardResponse, taskId: string, status: TaskStatu
 export function useMyTasks(params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.myTasks(params),
-    queryFn: () => request<PageResponse<TaskDto>>(`/me/tasks${toQuery(params)}`),
+    queryFn: () =>
+      request<PageResponse<TaskDto> | TaskDto[]>(`/me/tasks${toQuery(params)}`).then(asPage),
     placeholderData: (previous) => previous,
   })
 }
@@ -399,7 +527,8 @@ export function useChangeTaskStatus() {
 export function useTimeEntries(params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.timeEntries(params),
-    queryFn: () => request<PageResponse<TimeEntryDto>>(`/time-entries${toQuery(params)}`),
+    queryFn: () =>
+      request<PageResponse<TimeEntryDto> | TimeEntryDto[]>(`/time-entries${toQuery(params)}`).then(asPage),
     enabled: Boolean(params.employeeId && params.from && params.to),
     placeholderData: (previous) => previous,
   })
@@ -429,7 +558,8 @@ export function useSaveTimeEntry() {
 export function useAbsences(params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.absences(params),
-    queryFn: () => request<PageResponse<AbsenceDto>>(`/absences${toQuery(params)}`),
+    queryFn: () =>
+      request<PageResponse<AbsenceDto> | AbsenceDto[]>(`/absences${toQuery(params)}`).then(asPage),
     enabled: Boolean(params.employeeId),
     placeholderData: (previous) => previous,
   })
@@ -456,7 +586,18 @@ export function useDeleteAbsence() {
 export function useRatings(period: string, enabled: boolean) {
   return useQuery({
     queryKey: keys.ratings(period),
-    queryFn: () => request<RatingDto[]>(`/ratings${toQuery({ period })}`),
+    queryFn: async (): Promise<RatingDto[]> => {
+      const dated = `${period}-01`
+      try {
+        return await request<RatingDto[]>(`/ratings${toQuery({ period: dated })}`)
+      } catch (error) {
+        // Бэкенд принимает и `YYYY-MM`, и первое число месяца — пробуем второй формат.
+        if (error instanceof ApiError && (error.status === 400 || error.status === 422)) {
+          return request<RatingDto[]>(`/ratings${toQuery({ period })}`)
+        }
+        throw error
+      }
+    },
     enabled,
     retry: false,
   })
@@ -465,8 +606,23 @@ export function useRatings(period: string, enabled: boolean) {
 export function useSaveRatings() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: SaveRatingsInput) =>
-      request<RatingDto[]>('/ratings', { method: 'PUT', body: input }),
+    mutationFn: async (input: SaveRatingsInput) => {
+      const dated = `${input.period}-01`
+      try {
+        return await request<RatingDto[]>(`/ratings${toQuery({ period: dated })}`, {
+          method: 'PUT',
+          body: { ...input, period: dated },
+        })
+      } catch (error) {
+        if (error instanceof ApiError && (error.status === 400 || error.status === 422)) {
+          return request<RatingDto[]>(`/ratings${toQuery({ period: input.period })}`, {
+            method: 'PUT',
+            body: input,
+          })
+        }
+        throw error
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ratings'] })
       queryClient.invalidateQueries({ queryKey: ['employees'] })

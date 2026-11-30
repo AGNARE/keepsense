@@ -589,6 +589,188 @@ export function useConfirm() {
   return { confirm, node }
 }
 
+/* --------------------------- Deltas and progress ------------------------- */
+
+/**
+ * Дельта с направлением. Для риска `positiveIsGood={false}`: рост балла — плохо (ТЗ 10.3).
+ * Цвет дублируется стрелкой и знаком — не только цветом (WCAG 1.4.1).
+ */
+export function Trend({
+  value,
+  positiveIsGood = true,
+  digits = 0,
+  suffix = '',
+  label,
+}: {
+  value: number | null | undefined
+  positiveIsGood?: boolean
+  digits?: number
+  suffix?: string
+  label?: string
+}) {
+  if (value === null || value === undefined || Number.isNaN(value)) {
+    return (
+      <span className="ks-trend ks-trend--flat" title="Нет данных для сравнения">
+        —
+      </span>
+    )
+  }
+  const rounded = Number(value.toFixed(digits))
+  const flat = rounded === 0
+  const good = positiveIsGood ? rounded > 0 : rounded < 0
+  const arrow = flat ? '→' : rounded > 0 ? '▲' : '▼'
+  const text = `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${Math.abs(rounded).toLocaleString('ru-RU', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })}${suffix}`
+  return (
+    <span
+      className={clsx('ks-trend', flat ? 'ks-trend--flat' : good ? 'ks-trend--good' : 'ks-trend--bad')}
+      title={label}
+    >
+      <span aria-hidden>{arrow}</span>
+      <span>{text}</span>
+    </span>
+  )
+}
+
+export function Progress({
+  value,
+  max = 100,
+  label,
+  tone = 'brand',
+  valueText,
+  height = 8,
+}: {
+  value: number
+  max?: number
+  label: string
+  tone?: 'brand' | 'ok' | 'warn' | 'danger'
+  valueText?: string
+  height?: number
+}) {
+  const safeMax = max > 0 ? max : 1
+  const pct = Math.max(0, Math.min(100, (value / safeMax) * 100))
+  return (
+    <div
+      className={clsx('ks-progress', `ks-progress--${tone}`)}
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={Math.round(value)}
+      aria-valuetext={valueText}
+      style={{ height }}
+    >
+      <span className="ks-progress__fill" style={{ width: `${pct}%` }} />
+    </div>
+  )
+}
+
+/** Русская подпись значения перечисления; неизвестный код не показывается (UX-8). */
+export function EnumBadge({
+  dictionary,
+  code,
+  fallback = '—',
+  title,
+}: {
+  dictionary: Record<string, { label: string; tone: string }>
+  code: string | null | undefined
+  fallback?: string
+  title?: string
+}) {
+  if (!code) return <span className="ks-xs">{fallback}</span>
+  const item = dictionary[code]
+  if (!item) return <span className="ks-xs">{fallback}</span>
+  return (
+    <Badge tone={item.tone as BadgeTone} title={title}>
+      {item.label}
+    </Badge>
+  )
+}
+
+export function Banner({
+  tone = 'neutral',
+  title,
+  children,
+  action,
+}: {
+  tone?: 'neutral' | 'warn' | 'brand' | 'danger' | 'ai'
+  title?: ReactNode
+  children?: ReactNode
+  action?: ReactNode
+}) {
+  return (
+    <div className={clsx('ks-banner', tone !== 'neutral' && `ks-banner--${tone}`)} role={tone === 'danger' ? 'alert' : undefined}>
+      <div className="ks-col" style={{ gap: 4, flex: 1, minWidth: 0 }}>
+        {title ? <strong>{title}</strong> : null}
+        {children ? <span className="ks-sm">{children}</span> : null}
+      </div>
+      {action}
+    </div>
+  )
+}
+
+/** Пагинация списков: страница и размер живут в URL у вызывающего экрана. */
+export function Pagination({
+  page,
+  size,
+  total,
+  onPageChange,
+  onSizeChange,
+  sizeOptions = [25, 50, 100],
+}: {
+  page: number
+  size: number
+  total: number
+  onPageChange: (page: number) => void
+  onSizeChange?: (size: number) => void
+  sizeOptions?: number[]
+}) {
+  const pageCount = Math.max(1, Math.ceil(total / size))
+  return (
+    <div className="ks-pagination">
+      <span className="ks-xs">
+        Показано {total === 0 ? 0 : page * size + 1}–{Math.min((page + 1) * size, total)} из {total}
+      </span>
+      <div className="ks-row" style={{ gap: 8 }}>
+        {onSizeChange ? (
+          <label className="ks-xs" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            На странице
+            <select
+              className="ks-select"
+              style={{ width: 74, minHeight: 30 }}
+              value={size}
+              aria-label="Размер страницы"
+              onChange={(event) => onSizeChange(Number(event.target.value))}
+            >
+              {sizeOptions.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        <Button variant="outline" size="sm" disabled={page === 0} onClick={() => onPageChange(page - 1)}>
+          Назад
+        </Button>
+        <span className="ks-xs ks-nums">
+          {page + 1} / {pageCount}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={page + 1 >= pageCount}
+          onClick={() => onPageChange(page + 1)}
+        >
+          Вперёд
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 /* --------------------------- Small utilities ---------------------------- */
 
 export function useDebounced<T>(value: T, delay = 300): T {

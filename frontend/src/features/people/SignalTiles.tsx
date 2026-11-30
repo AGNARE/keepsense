@@ -10,7 +10,14 @@ const FEATURE_ORDER = Object.keys(FEATURES)
 const MIN_COVERAGE = 4
 
 /** Плитки семи признаков модели и покрытие данных (FR-RSK-6, ТЗ 5.1, UX-EM-2). */
-export function SignalTiles({ signal }: { signal: SignalSnapshotView }) {
+export function SignalTiles({
+  signal,
+  variant = 'full',
+}: {
+  signal: SignalSnapshotView
+  /** `tiles` — только плитки: карточка риска показывает покрытие и чек-лист сама, без дублей. */
+  variant?: 'full' | 'tiles'
+}) {
   const measuredCount = FEATURE_ORDER.filter((feature) => isMeasured(signal, feature)).length
   const coverage = Number.isFinite(signal.coverage) ? signal.coverage : measuredCount
 
@@ -27,40 +34,44 @@ export function SignalTiles({ signal }: { signal: SignalSnapshotView }) {
         </div>
       </Card>
 
-      <Card title="Покрытие данных">
-        <div className="ks-row" style={{ justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <div className="ks-col" style={{ gap: 4 }}>
-            <span className="ks-h2 ks-nums">
-              {coverage} из {FEATURE_ORDER.length} {plural(FEATURE_ORDER.length, 'признака', 'признаков', 'признаков')}
-            </span>
-            <span className="ks-xs">
-              Покрытие — сколько признаков рассчитано по факту, а не по значению по умолчанию. Порог достаточности —{' '}
-              {MIN_COVERAGE} из {FEATURE_ORDER.length}.
-            </span>
-          </div>
-          {coverage >= MIN_COVERAGE ? (
-            <Badge tone="ok">Достаточно данных для оценки</Badge>
-          ) : (
-            <Badge tone="warn">Мало данных</Badge>
-          )}
-        </div>
-        <div
-          className={styles.coverage}
-          role="progressbar"
-          aria-label="Покрытие данных"
-          aria-valuemin={0}
-          aria-valuemax={FEATURE_ORDER.length}
-          aria-valuenow={coverage}
-          aria-valuetext={`${coverage} из ${FEATURE_ORDER.length} признаков`}
-        >
-          <span
-            className={styles.coverageFill}
-            style={{ width: `${Math.min(100, (coverage / FEATURE_ORDER.length) * 100)}%` }}
-          />
-        </div>
-      </Card>
+      {variant === 'full' ? (
+        <>
+          <Card title="Покрытие данных">
+            <div className="ks-row" style={{ justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <div className="ks-col" style={{ gap: 4 }}>
+                <span className="ks-h2 ks-nums">
+                  {coverage} из {FEATURE_ORDER.length} {plural(FEATURE_ORDER.length, 'признака', 'признаков', 'признаков')}
+                </span>
+                <span className="ks-xs">
+                  Покрытие — сколько признаков рассчитано по факту, а не по значению по умолчанию. Порог достаточности —{' '}
+                  {MIN_COVERAGE} из {FEATURE_ORDER.length}.
+                </span>
+              </div>
+              {coverage >= MIN_COVERAGE ? (
+                <Badge tone="ok">Достаточно данных для оценки</Badge>
+              ) : (
+                <Badge tone="warn">Мало данных</Badge>
+              )}
+            </div>
+            <div
+              className={styles.coverage}
+              role="progressbar"
+              aria-label="Покрытие данных"
+              aria-valuemin={0}
+              aria-valuemax={FEATURE_ORDER.length}
+              aria-valuenow={coverage}
+              aria-valuetext={`${coverage} из ${FEATURE_ORDER.length} признаков`}
+            >
+              <span
+                className={styles.coverageFill}
+                style={{ width: `${Math.min(100, (coverage / FEATURE_ORDER.length) * 100)}%` }}
+              />
+            </div>
+          </Card>
 
-      {coverage < MIN_COVERAGE ? <InsufficientData signal={signal} /> : null}
+          {coverage < MIN_COVERAGE ? <InsufficientData signal={signal} /> : null}
+        </>
+      ) : null}
     </div>
   )
 }
@@ -137,7 +148,7 @@ function isMeasured(signal: SignalSnapshotView, feature: string): boolean {
   return feature === 'tenure_months'
 }
 
-function formatFeatureValue(feature: string, value: number | undefined): string {
+export function formatFeatureValue(feature: string, value: number | undefined): string {
   if (value === undefined || value === null || Number.isNaN(value)) return '—'
   switch (feature) {
     case 'salary_ratio':

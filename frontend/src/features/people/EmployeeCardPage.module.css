@@ -44,6 +44,11 @@
   border-bottom: none;
 }
 
+/* Последняя строка сетки: 7 или 8 полей в две колонки. */
+.profileRow:nth-last-child(-n + 2) {
+  border-bottom: none;
+}
+
 .profileRow dt {
   font-size: 11.5px;
   font-weight: 600;

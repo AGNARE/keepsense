@@ -218,6 +218,36 @@ public class RiskService implements RiskFacade {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<HighRiskEvent> highRiskSince(UUID organizationId, Instant since, Collection<UUID> employeeIds) {
+        if (employeeIds == null || employeeIds.isEmpty()) {
+            return List.of();
+        }
+        return snapshotRepository
+                .findByOrganizationIdAndLevelAndComputedAtGreaterThanEqualAndEmployeeIdInOrderByComputedAtAsc(
+                        organizationId, RiskLevel.HIGH, since, employeeIds)
+                .stream()
+                .map(snapshot -> new HighRiskEvent(
+                        snapshot.getEmployeeId(),
+                        snapshot.getComputedAt(),
+                        snapshot.getScore() == null ? 0 : snapshot.getScore().intValue()))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<RiskView> nearestAfter(UUID organizationId, UUID employeeId, Instant target, Duration tolerance) {
+        if (target == null) {
+            return Optional.empty();
+        }
+        return snapshotRepository
+                .findFirstByOrganizationIdAndEmployeeIdAndComputedAtGreaterThanEqualOrderByComputedAtAsc(
+                        organizationId, employeeId, target)
+                .filter(snapshot -> tolerance == null || snapshot.getComputedAt().isBefore(target.plus(tolerance)))
+                .map(snapshot -> toView(snapshot, null));
+    }
+
+    @Override
     public void selectAlgorithm(UUID organizationId, RiskAlgorithm algorithm, UUID actorUserId, boolean recalculate) {
         settings.update(
                 organizationId,

@@ -35,7 +35,7 @@ const SORT_LABELS: Record<SortField, string> = {
 
 /** UX-EM-1 / UX-MG-2: список сотрудников. Все фильтры, сортировка и страница живут в URL. */
 export function PeoplePage() {
-  const { has, me } = useAuth()
+  const { has, me, scopeOf } = useAuth()
   const { params, update } = useUrlState()
 
   const query = params.get('query') ?? ''
@@ -47,7 +47,7 @@ export function PeoplePage() {
   const density = enumParam(params, 'density', DENSITIES, 'comfortable')
   const page = intParam(params, 'page', 0)
   const size = intParam(params, 'size', 25)
-  const scope = params.get('scope') === 'team' ? 'team' : 'all'
+  const scope = scopeOf('employee.read') === 'TEAM' && params.get('scope') === 'team' ? 'team' : 'all'
 
   const commitQuery = useCallback(
     (value: string) => update({ query: value || null }, { resetPage: true }),
@@ -79,11 +79,7 @@ export function PeoplePage() {
   const pageCount = Math.max(1, Math.ceil(total / size))
   const hasFilters = Boolean(query || department || grade || status)
   const salaryVisible = has('salary.read')
-
-  const toggles = [
-    { id: 'all', label: 'Все сотрудники' },
-    { id: 'team', label: 'Моя команда' },
-  ]
+  const canTeamScope = scopeOf('employee.read') === 'TEAM'
 
   return (
     <div className={styles.page}>
@@ -108,17 +104,26 @@ export function PeoplePage() {
       />
 
       <div className="ks-row" style={{ gap: 10, flexWrap: 'wrap' }}>
-        <Segmented
-          label="Область видимости"
-          items={toggles}
-          value={scope}
-          onChange={(value) => update({ scope: value === 'team' ? 'team' : null, page: null })}
-        />
-        <span className="ks-xs">
-          {scope === 'team'
-            ? 'Область ограничена вашей командой на сервере.'
-            : 'Область видимости определяется вашей ролью на сервере.'}
-        </span>
+        {canTeamScope ? (
+          <>
+            <Segmented
+              label="Область видимости"
+              items={[
+                { id: 'team', label: 'Моя команда' },
+                { id: 'all', label: 'Все доступные' },
+              ]}
+              value={scope}
+              onChange={(value) => update({ scope: value === 'team' ? 'team' : null, page: null })}
+            />
+            <span className="ks-xs">
+              {scope === 'team'
+                ? 'Область ограничена вашей командой на сервере.'
+                : 'Доступны сотрудники вашей команды — доступ к остальным определяет сервер.'}
+            </span>
+          </>
+        ) : (
+          <span className="ks-xs">Область видимости определяется вашей ролью на сервере.</span>
+        )}
       </div>
 
       <Card tight>

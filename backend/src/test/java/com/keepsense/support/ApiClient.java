@@ -48,6 +48,12 @@ public final class ApiClient {
         return send("POST", path, body);
     }
 
+    /** POST с дополнительными заголовками: {@code Idempotency-Key} (6.6) и подобные. */
+    public ApiResponse post(String path, Object body, Map<String, String> headers) {
+        ensureCsrf();
+        return send("POST", path, body, headers);
+    }
+
     public ApiResponse patch(String path, Object body) {
         ensureCsrf();
         return send("PATCH", path, body);
@@ -79,6 +85,10 @@ public final class ApiClient {
     }
 
     private ApiResponse send(String method, String path, Object body) {
+        return send(method, path, body, Map.of());
+    }
+
+    private ApiResponse send(String method, String path, Object body, Map<String, String> headers) {
         try {
             HttpRequest.Builder builder = HttpRequest.newBuilder()
                     .uri(URI.create(baseUrl + path))
@@ -87,6 +97,7 @@ public final class ApiClient {
             if (csrfToken != null) {
                 builder.header("X-XSRF-TOKEN", csrfToken);
             }
+            headers.forEach(builder::header);
             if (body != null) {
                 builder.header("Content-Type", "application/json")
                         .method(method, HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(body)));

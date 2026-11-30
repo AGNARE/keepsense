@@ -170,6 +170,13 @@ public class OrgFacadeImpl implements OrgFacade {
 
     @Override
     @Transactional(readOnly = true)
+    public List<EmployeeInfo> allEmployees(UUID organizationId) {
+        return employeeRepository.findByOrganizationId(organizationId).stream()
+                .map(this::toInfo)
+                .toList();
+    }
+
+    @Override
     public List<EmployeeInfo> employeesByIds(UUID organizationId, Collection<UUID> ids) {
         if (ids == null || ids.isEmpty()) {
             return List.of();

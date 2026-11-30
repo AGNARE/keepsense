@@ -106,6 +106,51 @@ export const REWARD_LEVELS = map({
   L: { label: 'L — 15 %', tone: 'ai' },
 })
 
+/** Алгоритмы оценки риска (ТЗ 9.3, FR-RSK-3). */
+export const ALGORITHMS = map({
+  LOGREG: { label: 'Логистическая регрессия', tone: 'brand' },
+  RANDOM_FOREST: { label: 'Случайный лес', tone: 'brand' },
+  GRADIENT_BOOSTING: { label: 'Градиентный бустинг', tone: 'brand' },
+  RULES: { label: 'Правила (без обучения)', tone: 'neutral' },
+})
+
+/** Причина пересчёта (FR-RSK-2). */
+export const TRIGGERS = map({
+  NIGHTLY: { label: 'Ночной пересчёт', tone: 'neutral' },
+  EVENT: { label: 'По событию', tone: 'neutral' },
+  MANUAL: { label: 'Вручную', tone: 'neutral' },
+  SETTINGS: { label: 'После смены настроек', tone: 'neutral' },
+  IMPORT: { label: 'После импорта', tone: 'neutral' },
+})
+
+/** Происхождение данных обучения модели (BR-RISK-6). */
+export const DATA_ORIGINS = map({
+  SYNTHETIC: { label: 'Синтетические данные обучения', tone: 'warn' },
+  REAL: { label: 'Реальные данные обучения', tone: 'ok' },
+})
+
+/** Журнал действия (FR-ACT-12). */
+export const ACTION_EVENTS: Record<string, string> = {
+  CREATED: 'Создано',
+  AUTO_APPROVED: 'Утверждено автоматически',
+  APPROVED: 'Утверждено',
+  SELF_APPROVED: 'Самоутверждение владельца',
+  REJECTED: 'Отклонено',
+  CANCELLED: 'Отменено',
+  DONE: 'Выполнено',
+  DUPLICATE_FORCED: 'Создано повторно с обоснованием',
+  SLA_REMINDER: 'Напоминание о согласовании',
+  SLA_ESCALATION: 'Эскалация владельцу',
+  SLA_OVERDUE: 'Просрочен срок действия',
+  FOLLOWUP_SAVED: 'Сохранена последующая оценка',
+}
+
+/** Порядок уровней риска в KPI-полосе и фильтрах. */
+export const RISK_LEVEL_ORDER = ['HIGH', 'MEDIUM', 'LOW', 'NONE'] as const
+
+/** Порядок признаков модели (ТЗ 5.1) — фиксирован. */
+export const FEATURE_ORDER = Object.keys(FEATURES)
+
 export const IMPORT_ENTITIES = map({
   employees: { label: 'Сотрудники', tone: 'neutral' },
   tasks: { label: 'Задачи', tone: 'neutral' },
@@ -245,6 +290,20 @@ export function money(amount: string | number | null | undefined, currency = 'KG
 export function number(value: number | null | undefined, digits = 0): string {
   if (value === null || value === undefined) return '—'
   return value.toLocaleString('ru-RU', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+}
+
+/** Доля 0..1 → «12 %». Пустое значение — прочерк, а не ноль: ноль означает измеренный ноль. */
+export function percent(ratio: number | null | undefined, digits = 0): string {
+  if (ratio === null || ratio === undefined || Number.isNaN(ratio)) return '—'
+  return `${number(ratio * 100, digits)} %`
+}
+
+/** Вклад фактора в пунктах шкалы (ТЗ 5.6): «+12,3 п.п.», «−4,0 п.п.». */
+export function signedPp(value: number | null | undefined, digits = 1): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '—'
+  const formatted = number(Math.abs(value), digits)
+  if (value === 0) return '0 п.п.'
+  return `${value > 0 ? '+' : '−'}${formatted} п.п.`
 }
 
 export function plural(count: number, one: string, few: string, many: string): string {

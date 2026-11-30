@@ -10,13 +10,21 @@ export function useUrlState() {
 
   const update = useCallback(
     (
-      updates: Record<string, string | number | null | undefined>,
+      updates: Record<string, string | number | string[] | null | undefined>,
       options: { replace?: boolean; resetPage?: boolean } = {},
     ) => {
       const next = new URLSearchParams(params)
       Object.entries(updates).forEach(([key, value]) => {
-        if (value === null || value === undefined || value === '') next.delete(key)
-        else next.set(key, String(value))
+        if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) {
+          next.delete(key)
+          return
+        }
+        if (Array.isArray(value)) {
+          next.delete(key)
+          value.forEach((item) => next.append(key, item))
+          return
+        }
+        next.set(key, String(value))
       })
       if (options.resetPage) next.delete('page')
       setParams(next, { replace: options.replace ?? true })

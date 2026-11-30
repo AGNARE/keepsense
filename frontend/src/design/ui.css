@@ -549,6 +549,71 @@
   color: var(--ink-muted);
 }
 
+/* Прогресс и дельты (радар, покрытие, бюджет, результаты мер) */
+.ks-progress {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+.ks-progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+  transition: width 0.25s ease;
+}
+.ks-progress--ok .ks-progress__fill {
+  background: var(--ok);
+}
+.ks-progress--warn .ks-progress__fill {
+  background: var(--warn);
+}
+.ks-progress--danger .ks-progress__fill {
+  background: var(--danger);
+}
+
+.ks-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: var(--t-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ks-trend--good {
+  color: var(--ok);
+}
+.ks-trend--bad {
+  color: var(--danger);
+}
+.ks-trend--flat {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.ks-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+/* Диапазон ползунка симулятора: нейтральный трек и крупный бегунок под палец. */
+.ks-range {
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+
 /* Крошки */
 .ks-crumbs {
   display: flex;

@@ -96,7 +96,6 @@ export interface RiskSnapshotView {
   measured: Record<string, boolean>
   factors: RiskFactor[]
 }
-
 export interface SignalSnapshotView {
   employeeId: string
   computedAt: string
@@ -109,34 +108,187 @@ export interface SignalSnapshotView {
 export interface RecommendationView {
   employeeId: string
   segment: string
+  title?: string
   text: string
   suggestedActions: string[]
+  suggestedRewardLevel?: 'S' | 'M' | 'L'
   kpi?: number | null
+  riskScore?: number | null
+  riskLevel?: 'LOW' | 'MEDIUM' | 'HIGH' | 'NONE'
   computedAt: string
+}
+
+/** Карточка риска (раздел 8.5): снимок и история. */
+export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'NONE'
+export type RiskSource = 'ML' | 'FALLBACK'
+
+export interface RiskView {
+  employeeId: string
+  snapshotId?: string
+  computedAt: string
+  score: number | null
+  level: RiskLevel
+  features: Record<string, number>
+  measured?: Record<string, boolean>
+  factors: RiskFactor[]
+  coverage: number
+  algorithm: string
+  modelVersion?: string | null
+  dataOrigin?: string | null
+  source: RiskSource
+  trigger?: string | null
+  trend30?: number | null
+}
+
+export interface RiskCardResponse {
+  snapshot: RiskView
+  history: RiskView[]
+}
+
+/** Ответ `POST /risk/simulate`: балл считается на сервере, снимок не сохраняется (FR-RSK-9). */
+export interface SimulateResponse {
+  probability: number
+  score: number
+  level: RiskLevel
+  factors: RiskFactor[]
+  source?: RiskSource
+}
+
+/** Стоимость под риском (5.11) — только при `salary.read`. */
+export interface RiskCostResponse {
+  amount: string
+  currency: string
+  note?: string
+}
+
+/** Строка радара рисков (UX-HR-2, раздел 8.5). */
+export interface RadarRow {
+  employeeId: string
+  employeeName: string
+  departmentName?: string | null
+  position?: string | null
+  score: number | null
+  level: RiskLevel
+  trend30?: number | null
+  topFactor?: string | null
+  coverage: number
+  recommendationSegment?: string | null
+  recommendationText?: string | null
+  hasActiveAction: boolean
+  source: RiskSource
+  computedAt: string
+}
+
+export interface RiskRadarTotals {
+  high: number
+  medium: number
+  low: number
+  none: number
+  total: number
+  costUnderRisk?: string
+}
+
+export interface RiskRadarResponse {
+  rows: PageResponse<RadarRow>
+  totals: RiskRadarTotals
 }
 
 /* -------------------------------- Действия ------------------------------- */
 
 export type ActionStatus = 'PROPOSED' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'DONE'
+export type ActionType = 'RETENTION_MEASURE' | 'BONUS'
+export type ActionOutcome = 'EFFECTIVE' | 'PARTIAL' | 'NOT_EFFECTIVE' | 'UNKNOWN'
+export type RewardLevel = 'S' | 'M' | 'L'
+
+/** Основание-снимок действия (FR-ACT-2): фиксируется сервером на момент создания. */
+export interface ActionBasis {
+  createdAt?: string
+  snapshotId?: string
+  riskScore?: number | null
+  riskLevel?: RiskLevel | null
+  coverage?: number | null
+  algorithm?: string | null
+  computedAt?: string | null
+  kpi?: number | null
+  kpiPeriod?: string | null
+  departmentId?: string | null
+  managerId?: string | null
+  rewardPercent?: number | null
+  rewardCap?: number | null
+  retentionMultiplier?: number | null
+  segment?: string | null
+}
 
 export interface HrActionDto {
   id: string
   employeeId: string
-  employeeName?: string
-  type: 'RETENTION_MEASURE' | 'BONUS'
+  employeeName?: string | null
+  type: ActionType
+  measureTypeCode?: string | null
+  measureTypeTitle?: string | null
   title: string
   description: string
+  proposedBy?: string | null
+  proposedByName?: string | null
+  responsibleId?: string | null
+  responsibleName?: string | null
+  dueDate?: string | null
+  rewardLevel?: RewardLevel | null
+  amount?: string | null
+  currency?: string | null
   status: ActionStatus
-  rewardLevel?: 'S' | 'M' | 'L'
-  amount?: string
-  currency?: string
-  dueDate?: string
-  proposedByName?: string
-  decidedByName?: string
-  outcome?: 'EFFECTIVE' | 'PARTIAL' | 'NOT_EFFECTIVE' | 'UNKNOWN'
+  decidedBy?: string | null
+  decidedByName?: string | null
+  decidedAt?: string | null
+  decisionComment?: string | null
+  outcome?: ActionOutcome | null
+  outcomeComment?: string | null
+  doneAt?: string | null
   overBudget?: boolean
   selfApproved?: boolean
+  basis?: ActionBasis | null
+  budgetId?: string | null
   createdAt: string
+  updatedAt?: string | null
+  overdue?: boolean
+}
+
+export interface ActionEventDto {
+  id?: string
+  type: string
+  typeTitle?: string | null
+  actorId?: string | null
+  actorName?: string | null
+  fromStatus?: ActionStatus | null
+  toStatus?: ActionStatus | null
+  payload?: unknown
+  at: string
+}
+
+export interface ActionDetailResponse {
+  action: HrActionDto
+  events: ActionEventDto[]
+}
+
+export interface ActionTypeDto {
+  id?: string
+  code: string
+  title: string
+  active?: boolean
+  sort?: number
+}
+
+export interface CreateActionInput {
+  employeeId: string
+  type: ActionType
+  measureTypeCode?: string
+  title: string
+  description: string
+  responsibleId?: string
+  dueDate?: string
+  rewardLevel?: RewardLevel
+  force?: boolean
+  forceReason?: string
 }
 
 /* -------------------------------- Очередь -------------------------------- */
@@ -459,14 +611,82 @@ export interface ModelCard {
 
 export interface BudgetDto {
   id: string
-  departmentId?: string
+  departmentId?: string | null
+  departmentName?: string | null
   periodStart: string
   periodEnd: string
-  amount: string
+  /** Лимит бюджета: сервер отдаёт поле `limit`, деньги — строкой. */
+  limit: string
   currency: string
   reserved: string
   spent: string
   remaining: string
+  overBudget?: boolean
+}
+
+export interface BudgetInput {
+  departmentId?: string | null
+  periodStart: string
+  periodEnd: string
+  amount: string
+  currency?: string
+}
+
+/* ---------------------------- Результаты мер ----------------------------- */
+
+export interface OutcomeTypeStat {
+  type: string
+  typeTitle?: string | null
+  measureTypeCode?: string | null
+  measureTypeTitle?: string | null
+  total: number
+  done: number
+  effective: number
+  partial: number
+  notEffective: number
+  unknown: number
+  /** Доля `EFFECTIVE` среди выполненных, 0..1. */
+  effectiveRate: number
+  avgRiskDelta30?: number | null
+  avgRiskDelta60?: number | null
+  avgRiskDelta90?: number | null
+  overBudget: number
+  cost?: string | null
+}
+
+export interface OutcomeCosts {
+  limit: string
+  reserved: string
+  spent: string
+  remaining: string
+  currency: string
+}
+
+export interface OutcomeGroup {
+  group: string
+  title?: string | null
+  size: number
+  retention6m?: number | null
+  retention12m?: number | null
+}
+
+export interface OutcomeModelQuality {
+  exits: number
+  exitsWithHigh90d: number
+  highBeforeExitRate?: number | null
+  actionsWithFollowup: number
+  avgRiskDelta90?: number | null
+}
+
+/** `GET /outcomes/summary` (FR-OUT-3): блоки рисуются по фактическому ответу. */
+export interface OutcomeSummaryDto {
+  periodMonths: number
+  generatedAt?: string
+  byType?: OutcomeTypeStat[]
+  costs?: OutcomeCosts | null
+  comparison?: OutcomeGroup[]
+  modelQuality?: OutcomeModelQuality | null
+  disclaimer?: string | null
 }
 
 export interface ImportJobDto {

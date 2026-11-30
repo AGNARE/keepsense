@@ -1,5 +1,6 @@
 package com.keepsense.risk.repo;
 
+import com.keepsense.risk.domain.RiskLevel;
 import com.keepsense.risk.domain.RiskSnapshot;
 import java.time.Instant;
 import java.util.Collection;
@@ -24,4 +25,12 @@ public interface RiskSnapshotRepository extends JpaRepository<RiskSnapshot, UUID
 
     Optional<RiskSnapshot> findFirstByOrganizationIdAndEmployeeIdOrderByComputedAtDesc(
             UUID organizationId, UUID employeeId);
+
+    /** Ближайший снимок после момента (FR-ACT-8): порядок по возрастанию даты. */
+    Optional<RiskSnapshot> findFirstByOrganizationIdAndEmployeeIdAndComputedAtGreaterThanEqualOrderByComputedAtAsc(
+            UUID organizationId, UUID employeeId, Instant threshold);
+
+    /** Снимки HIGH за период в наборе сотрудников (группы сравнения, 5.10). */
+    List<RiskSnapshot> findByOrganizationIdAndLevelAndComputedAtGreaterThanEqualAndEmployeeIdInOrderByComputedAtAsc(
+            UUID organizationId, RiskLevel level, Instant since, Collection<UUID> employeeIds);
 }

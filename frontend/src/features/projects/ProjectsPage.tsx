@@ -193,7 +193,7 @@ export function ProjectsPage() {
                 <span>
                   <span className="ks-micro">Задачи</span>
                   <span className="ks-nums">
-                    {project.openTasks ?? 0} открыто из {project.totalTasks ?? 0}
+                    {project.totalTasks === undefined ? '—' : `${project.openTasks ?? 0} открыто из ${project.totalTasks}`}
                   </span>
                 </span>
                 <span>

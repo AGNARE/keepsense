@@ -54,6 +54,20 @@ public interface RiskFacade {
     /** История баллов для графика карточки: не более {@code limit} точек, старые → новые. */
     List<RiskView> history(UUID organizationId, UUID employeeId, int limit);
 
+    /**
+     * Снимки уровня HIGH за период — для групп сравнения «был HIGH, но без действия» (ТЗ 5.10, FR-OUT-3).
+     * Возвращаются только снимки из переданного набора сотрудников, старые → новые.
+     */
+    record HighRiskEvent(UUID employeeId, Instant computedAt, int score) {}
+
+    List<HighRiskEvent> highRiskSince(UUID organizationId, Instant since, Collection<UUID> employeeIds);
+
+    /**
+     * Ближайший снимок после момента {@code target} в пределах допуска — для последующих оценок 30/60/90 дней
+     * (FR-ACT-8, 5.10). Если снимка в допуске нет, возвращается пусто: подставлять «что попало» нельзя.
+     */
+    Optional<RiskView> nearestAfter(UUID organizationId, UUID employeeId, Instant target, java.time.Duration tolerance);
+
     /** Стоимость под риском в области видимости (5.11). Только при наличии {@code salary.read}. */
     java.math.BigDecimal costUnderRisk(UUID organizationId, Collection<UUID> employeeIds);
 

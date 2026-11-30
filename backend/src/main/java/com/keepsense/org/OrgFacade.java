@@ -81,6 +81,9 @@ public interface OrgFacade {
 
     List<EmployeeInfo> activeEmployees(UUID organizationId);
 
+    /** Все сотрудники организации, включая ушедших: нужно для расчёта удержания в группах сравнения (5.10). */
+    List<EmployeeInfo> allEmployees(UUID organizationId);
+
     List<EmployeeInfo> employeesByIds(UUID organizationId, Collection<UUID> ids);
 
     List<UUID> activeEmployeeIds(UUID organizationId);

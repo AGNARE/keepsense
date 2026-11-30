@@ -185,9 +185,7 @@ export function EmployeeCardPage() {
                   value={
                     <span>
                       {formatDateRu(person.hireDate, 'd MMM yyyy')}
-                      {person.tenureMonths ? (
-                        <span className="ks-xs"> · стаж {tenureLabel(person.tenureMonths)}</span>
-                      ) : null}
+                      {person.tenureMonths ? <span className="ks-xs"> · {tenureLabel(person.tenureMonths)}</span> : null}
                     </span>
                   }
                 />
@@ -243,6 +241,9 @@ export function EmployeeCardPage() {
                     </p>
                   ) : recommendation.data ? (
                     <div className="ks-col" style={{ gap: 10 }}>
+                      {recommendation.data.title ? (
+                        <strong style={{ fontSize: 13.5 }}>{recommendation.data.title}</strong>
+                      ) : null}
                       <p className="ks-sm">{recommendation.data.text}</p>
                       {recommendation.data.suggestedActions.length ? (
                         <div className="ks-wrap">

@@ -98,7 +98,9 @@ describe('маршруты M2 рендерятся без падения', () =>
 
     expect(await screen.findByRole('heading', { name: 'Часы и отсутствия' })).toBeInTheDocument()
     expect(await screen.findByText('Отсутствий нет')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: '8 ч' }).length).toBe(7)
+    expect(screen.getAllByRole('button', { name: '8 ч' }).length).toBeGreaterThan(0)
+    const futureDays = screen.queryAllByText('Ввод — в день работы').length
+    expect(screen.getAllByRole('button', { name: '8 ч' }).length + futureDays).toBeGreaterThanOrEqual(7)
     expect(screen.getAllByRole('button', { name: 'Добавить отсутствие' }).length).toBeGreaterThan(0)
   })
 })

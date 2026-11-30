@@ -76,11 +76,13 @@ interface RequestOptions {
   body?: unknown
   signal?: AbortSignal
   raw?: boolean
+  /** Дополнительные заголовки: `Idempotency-Key` для создания действий (FR-ACT-5). */
+  headers?: Record<string, string>
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? 'GET'
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
   const needsCsrf = method !== 'GET' && method !== 'HEAD'
   if (needsCsrf) {
     const token = await ensureCsrf()
