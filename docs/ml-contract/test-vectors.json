@@ -1,0 +1,1037 @@
+{
+  "feature_schema_version": 1,
+  "generated_by": "keepsense_ml",
+  "algorithm": "RULES",
+  "tolerance": 1e-06,
+  "feature_order": [
+    "salary_ratio",
+    "workload_index",
+    "kpi_score",
+    "tenure_months",
+    "satisfaction",
+    "missed_1on1_ratio",
+    "overtime_ratio"
+  ],
+  "rules_weights": {
+    "salary_ratio": 0.15,
+    "workload_index": 0.22,
+    "kpi_score": 0.1,
+    "tenure_months": 0.08,
+    "satisfaction": 0.25,
+    "missed_1on1_ratio": 0.1,
+    "overtime_ratio": 0.1
+  },
+  "rules_parameters": {
+    "salary_gap": {
+      "offset": 1.0,
+      "scale": 0.5
+    },
+    "workload": {
+      "offset": 0.6,
+      "scale": 0.8
+    },
+    "low_kpi": {
+      "offset": 70.0,
+      "scale": 50.0
+    },
+    "short_tenure": {
+      "offset": 18.0,
+      "scale": 18.0
+    },
+    "low_satisfaction": {
+      "offset": 0.6,
+      "scale": 0.6
+    },
+    "missed_1on1_ratio": {
+      "offset": 0.0,
+      "scale": 1.0
+    },
+    "overtime_ratio": {
+      "offset": 0.0,
+      "scale": 0.3
+    }
+  },
+  "rules_components": {
+    "salary_ratio": "salary_gap",
+    "workload_index": "workload",
+    "kpi_score": "low_kpi",
+    "tenure_months": "short_tenure",
+    "satisfaction": "low_satisfaction",
+    "missed_1on1_ratio": "missed_1on1_ratio",
+    "overtime_ratio": "overtime_ratio"
+  },
+  "baselines": {
+    "salary_ratio": 1.004037,
+    "workload_index": 0.851593,
+    "kpi_score": 62.388438,
+    "tenure_months": 23.0,
+    "satisfaction": 0.561592,
+    "missed_1on1_ratio": 0.139263,
+    "overtime_ratio": 0.112819
+  },
+  "baselines_source": "медиана обучающей выборки: synthetic(n=5000, seed=42), train-сплит 80/20 (random_state=42, stratify=y)",
+  "contribution_method": "occlusion: (P(x) - P(x с признаком i, заменённым на baseline_i)) * 100",
+  "direction_rule": "UP, если contribution_pp > 0, иначе DOWN",
+  "vectors": [
+    {
+      "id": "v01-tz-example",
+      "note": "пример из ТЗ 9.4",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 0.8,
+        "workload_index": 1.3,
+        "kpi_score": 45.0,
+        "tenure_months": 9.0,
+        "satisfaction": 0.4,
+        "missed_1on1_ratio": 0.5,
+        "overtime_ratio": 0.2
+      },
+      "expected_probability": 0.5425,
+      "expected_contributions": {
+        "salary_ratio": 6.0,
+        "workload_index": 12.3311925,
+        "kpi_score": 3.4776876,
+        "tenure_months": 4.0,
+        "satisfaction": 6.733,
+        "missed_1on1_ratio": 3.60737,
+        "overtime_ratio": 2.906033333
+      }
+    },
+    {
+      "id": "v02-all-min",
+      "note": "минимумы 5.1",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 0.3,
+        "workload_index": 0.0,
+        "kpi_score": 0.0,
+        "tenure_months": 0.0,
+        "satisfaction": 0.0,
+        "missed_1on1_ratio": 0.0,
+        "overtime_ratio": 0.0
+      },
+      "expected_probability": 0.58,
+      "expected_contributions": {
+        "salary_ratio": 15.0,
+        "workload_index": -6.9188075,
+        "kpi_score": 8.4776876,
+        "tenure_months": 8.0,
+        "satisfaction": 23.399666667,
+        "missed_1on1_ratio": -1.39263,
+        "overtime_ratio": -3.760633333
+      }
+    },
+    {
+      "id": "v03-all-max",
+      "note": "максимумы 5.1",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 3.0,
+        "workload_index": 2.0,
+        "kpi_score": 100.0,
+        "tenure_months": 600.0,
+        "satisfaction": 1.0,
+        "missed_1on1_ratio": 1.0,
+        "overtime_ratio": 1.0
+      },
+      "expected_probability": 0.42,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": 15.0811925,
+        "kpi_score": -1.5223124,
+        "tenure_months": 0.0,
+        "satisfaction": -1.600333333,
+        "missed_1on1_ratio": 8.60737,
+        "overtime_ratio": 6.239366667
+      }
+    },
+    {
+      "id": "v04-defaults",
+      "note": "умолчания 5.1",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.7,
+        "kpi_score": 60.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.5,
+        "missed_1on1_ratio": 0.0,
+        "overtime_ratio": 0.0
+      },
+      "expected_probability": 0.089166667,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -4.1688075,
+        "kpi_score": 0.4776876,
+        "tenure_months": 0.0,
+        "satisfaction": 2.566333333,
+        "missed_1on1_ratio": -1.39263,
+        "overtime_ratio": -3.760633333
+      }
+    },
+    {
+      "id": "v05-zero-components",
+      "note": "все компоненты = 0",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.6,
+        "kpi_score": 70.0,
+        "tenure_months": 18.0,
+        "satisfaction": 0.6,
+        "missed_1on1_ratio": 0.0,
+        "overtime_ratio": 0.0
+      },
+      "expected_probability": 0.0,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -6.9188075,
+        "kpi_score": -1.5223124,
+        "tenure_months": 0.0,
+        "satisfaction": -1.600333333,
+        "missed_1on1_ratio": -1.39263,
+        "overtime_ratio": -3.760633333
+      }
+    },
+    {
+      "id": "v06-min-salary",
+      "note": "мин. оклад",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 0.3,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.300333333,
+      "expected_contributions": {
+        "salary_ratio": 15.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v07-max-salary",
+      "note": "макс. оклад",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 3.0,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.150333333,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v08-min-workload",
+      "note": "нагрузка 0",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.0,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.084333333,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -6.9188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v09-max-workload",
+      "note": "нагрузка 2.0",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 2.0,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.304333333,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": 15.0811925,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v10-min-kpi",
+      "note": "KPI 0",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 0.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.234333333,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 8.4776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v11-max-kpi",
+      "note": "KPI 100",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 100.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.134333333,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": -1.5223124,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v12-min-tenure",
+      "note": "стаж 0",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 0.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.230333333,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 8.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v13-max-tenure",
+      "note": "стаж 600",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 600.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.150333333,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v14-min-satisfaction",
+      "note": "пульс 0",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.0,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.383666667,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 23.399666667,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v15-max-satisfaction",
+      "note": "пульс 1",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 1.0,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.133666667,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": -1.600333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v16-min-missed",
+      "note": "пропусков 1:1 нет",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.0,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.135333333,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": -1.39263,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v17-max-missed",
+      "note": "все 1:1 пропущены",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 1.0,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.235333333,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 8.60737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v18-min-overtime",
+      "note": "переработок нет",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.0
+      },
+      "expected_probability": 0.113666667,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -3.760633333
+      }
+    },
+    {
+      "id": "v19-max-overtime",
+      "note": "переработки 1.0",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 1.0
+      },
+      "expected_probability": 0.213666667,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": 6.239366667
+      }
+    },
+    {
+      "id": "v20-salary-clamp",
+      "note": "оклад 0.5, зажим",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 0.5,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.300333333,
+      "expected_contributions": {
+        "salary_ratio": 15.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v21-workload-clamp",
+      "note": "нагрузка 1.4, зажим",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 1.4,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.304333333,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": 15.0811925,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v22-kpi-clamp",
+      "note": "KPI 20, зажим",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 20.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.234333333,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 8.4776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v23-tenure-clamp",
+      "note": "стаж 36, зажим",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 36.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.150333333,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v24-satisf-clamp",
+      "note": "пульс 0.3, зажим",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.3,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.11
+      },
+      "expected_probability": 0.258666667,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 10.899666667,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": -0.093966667
+      }
+    },
+    {
+      "id": "v25-overtime-clamp",
+      "note": "переработки 0.3, зажим",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.84,
+        "kpi_score": 62.0,
+        "tenure_months": 24.0,
+        "satisfaction": 0.56,
+        "missed_1on1_ratio": 0.15,
+        "overtime_ratio": 0.3
+      },
+      "expected_probability": 0.213666667,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -0.3188075,
+        "kpi_score": 0.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 0.066333333,
+        "missed_1on1_ratio": 0.10737,
+        "overtime_ratio": 6.239366667
+      }
+    },
+    {
+      "id": "v26-all-bad",
+      "note": "все плохие значения",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 0.3,
+        "workload_index": 2.0,
+        "kpi_score": 0.0,
+        "tenure_months": 1.0,
+        "satisfaction": 0.0,
+        "missed_1on1_ratio": 1.0,
+        "overtime_ratio": 1.0
+      },
+      "expected_probability": 0.995555556,
+      "expected_contributions": {
+        "salary_ratio": 15.0,
+        "workload_index": 15.0811925,
+        "kpi_score": 8.4776876,
+        "tenure_months": 7.555555556,
+        "satisfaction": 23.399666667,
+        "missed_1on1_ratio": 8.60737,
+        "overtime_ratio": 6.239366667
+      }
+    },
+    {
+      "id": "v27-all-good",
+      "note": "все хорошие значения",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 3.0,
+        "workload_index": 0.0,
+        "kpi_score": 100.0,
+        "tenure_months": 600.0,
+        "satisfaction": 1.0,
+        "missed_1on1_ratio": 0.0,
+        "overtime_ratio": 0.0
+      },
+      "expected_probability": 0.0,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -6.9188075,
+        "kpi_score": -1.5223124,
+        "tenure_months": 0.0,
+        "satisfaction": -1.600333333,
+        "missed_1on1_ratio": -1.39263,
+        "overtime_ratio": -3.760633333
+      }
+    },
+    {
+      "id": "v28-low-risk",
+      "note": "типичный низкий риск",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.15,
+        "workload_index": 0.3,
+        "kpi_score": 88.0,
+        "tenure_months": 48.0,
+        "satisfaction": 0.85,
+        "missed_1on1_ratio": 0.05,
+        "overtime_ratio": 0.02
+      },
+      "expected_probability": 0.011666667,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -6.9188075,
+        "kpi_score": -1.5223124,
+        "tenure_months": 0.0,
+        "satisfaction": -1.600333333,
+        "missed_1on1_ratio": -0.89263,
+        "overtime_ratio": -3.093966667
+      }
+    },
+    {
+      "id": "v29-high-risk",
+      "note": "типичный высокий риск",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 0.72,
+        "workload_index": 1.55,
+        "kpi_score": 38.0,
+        "tenure_months": 6.0,
+        "satisfaction": 0.25,
+        "missed_1on1_ratio": 0.6,
+        "overtime_ratio": 0.45
+      },
+      "expected_probability": 0.727166667,
+      "expected_contributions": {
+        "salary_ratio": 8.4,
+        "workload_index": 15.0811925,
+        "kpi_score": 4.8776876,
+        "tenure_months": 5.333333333,
+        "satisfaction": 12.983,
+        "missed_1on1_ratio": 4.60737,
+        "overtime_ratio": 6.239366667
+      }
+    },
+    {
+      "id": "v30-middle",
+      "note": "середина диапазонов",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.0,
+        "workload_index": 0.9,
+        "kpi_score": 65.0,
+        "tenure_months": 30.0,
+        "satisfaction": 0.55,
+        "missed_1on1_ratio": 0.2,
+        "overtime_ratio": 0.1
+      },
+      "expected_probability": 0.166666667,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": 1.3311925,
+        "kpi_score": -0.5223124,
+        "tenure_months": 0.0,
+        "satisfaction": 0.483,
+        "missed_1on1_ratio": 0.60737,
+        "overtime_ratio": -0.4273
+      }
+    },
+    {
+      "id": "v31-random",
+      "note": "псевдослучайный валидный вектор",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.56,
+        "workload_index": 0.65,
+        "kpi_score": 48.2,
+        "tenure_months": 219.0,
+        "satisfaction": 0.44,
+        "missed_1on1_ratio": 0.46,
+        "overtime_ratio": 0.51
+      },
+      "expected_probability": 0.270016667,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -5.5438075,
+        "kpi_score": 2.8376876,
+        "tenure_months": 0.0,
+        "satisfaction": 5.066333333,
+        "missed_1on1_ratio": 3.20737,
+        "overtime_ratio": 6.239366667
+      }
+    },
+    {
+      "id": "v32-random",
+      "note": "псевдослучайный валидный вектор",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.61,
+        "workload_index": 1.61,
+        "kpi_score": 91.2,
+        "tenure_months": 1.0,
+        "satisfaction": 0.9,
+        "missed_1on1_ratio": 0.6,
+        "overtime_ratio": 0.74
+      },
+      "expected_probability": 0.455555556,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": 15.0811925,
+        "kpi_score": -1.5223124,
+        "tenure_months": 7.555555556,
+        "satisfaction": -1.600333333,
+        "missed_1on1_ratio": 4.60737,
+        "overtime_ratio": 6.239366667
+      }
+    },
+    {
+      "id": "v33-random",
+      "note": "псевдослучайный валидный вектор",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.06,
+        "workload_index": 1.35,
+        "kpi_score": 72.8,
+        "tenure_months": 207.0,
+        "satisfaction": 0.7,
+        "missed_1on1_ratio": 0.1,
+        "overtime_ratio": 0.41
+      },
+      "expected_probability": 0.31625,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": 13.7061925,
+        "kpi_score": -1.5223124,
+        "tenure_months": 0.0,
+        "satisfaction": -1.600333333,
+        "missed_1on1_ratio": -0.39263,
+        "overtime_ratio": 6.239366667
+      }
+    },
+    {
+      "id": "v34-random",
+      "note": "псевдослучайный валидный вектор",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 0.46,
+        "workload_index": 1.71,
+        "kpi_score": 57.4,
+        "tenure_months": 86.0,
+        "satisfaction": 0.24,
+        "missed_1on1_ratio": 0.08,
+        "overtime_ratio": 0.16
+      },
+      "expected_probability": 0.606533333,
+      "expected_contributions": {
+        "salary_ratio": 15.0,
+        "workload_index": 15.0811925,
+        "kpi_score": 0.9976876,
+        "tenure_months": 0.0,
+        "satisfaction": 13.399666667,
+        "missed_1on1_ratio": -0.59263,
+        "overtime_ratio": 1.5727
+      }
+    },
+    {
+      "id": "v35-random",
+      "note": "псевдослучайный валидный вектор",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.07,
+        "workload_index": 1.43,
+        "kpi_score": 85.0,
+        "tenure_months": 227.0,
+        "satisfaction": 0.81,
+        "missed_1on1_ratio": 0.84,
+        "overtime_ratio": 0.37
+      },
+      "expected_probability": 0.404,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": 15.0811925,
+        "kpi_score": -1.5223124,
+        "tenure_months": 0.0,
+        "satisfaction": -1.600333333,
+        "missed_1on1_ratio": 7.00737,
+        "overtime_ratio": 6.239366667
+      }
+    },
+    {
+      "id": "v36-random",
+      "note": "псевдослучайный валидный вектор",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 2.01,
+        "workload_index": 1.84,
+        "kpi_score": 27.0,
+        "tenure_months": 127.0,
+        "satisfaction": 0.19,
+        "missed_1on1_ratio": 0.62,
+        "overtime_ratio": 0.2
+      },
+      "expected_probability": 0.6055,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": 15.0811925,
+        "kpi_score": 7.0776876,
+        "tenure_months": 0.0,
+        "satisfaction": 15.483,
+        "missed_1on1_ratio": 4.80737,
+        "overtime_ratio": 2.906033333
+      }
+    },
+    {
+      "id": "v37-random",
+      "note": "псевдослучайный валидный вектор",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 2.07,
+        "workload_index": 0.51,
+        "kpi_score": 74.6,
+        "tenure_months": 229.0,
+        "satisfaction": 0.47,
+        "missed_1on1_ratio": 0.92,
+        "overtime_ratio": 0.32
+      },
+      "expected_probability": 0.246166667,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": -6.9188075,
+        "kpi_score": -1.5223124,
+        "tenure_months": 0.0,
+        "satisfaction": 3.816333333,
+        "missed_1on1_ratio": 7.80737,
+        "overtime_ratio": 6.239366667
+      }
+    },
+    {
+      "id": "v38-random",
+      "note": "псевдослучайный валидный вектор",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.7,
+        "workload_index": 1.25,
+        "kpi_score": 56.3,
+        "tenure_months": 45.0,
+        "satisfaction": 0.5,
+        "missed_1on1_ratio": 0.55,
+        "overtime_ratio": 0.19
+      },
+      "expected_probability": 0.36615,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": 10.9561925,
+        "kpi_score": 1.2176876,
+        "tenure_months": 0.0,
+        "satisfaction": 2.566333333,
+        "missed_1on1_ratio": 4.10737,
+        "overtime_ratio": 2.5727
+      }
+    },
+    {
+      "id": "v39-random",
+      "note": "псевдослучайный валидный вектор",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.45,
+        "workload_index": 1.56,
+        "kpi_score": 65.0,
+        "tenure_months": 15.0,
+        "satisfaction": 0.35,
+        "missed_1on1_ratio": 0.64,
+        "overtime_ratio": 0.98
+      },
+      "expected_probability": 0.5115,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": 15.0811925,
+        "kpi_score": -0.5223124,
+        "tenure_months": 1.333333333,
+        "satisfaction": 8.816333333,
+        "missed_1on1_ratio": 5.00737,
+        "overtime_ratio": 6.239366667
+      }
+    },
+    {
+      "id": "v40-random",
+      "note": "псевдослучайный валидный вектор",
+      "algorithm": "RULES",
+      "features": {
+        "salary_ratio": 1.34,
+        "workload_index": 1.88,
+        "kpi_score": 83.6,
+        "tenure_months": 181.0,
+        "satisfaction": 0.38,
+        "missed_1on1_ratio": 0.98,
+        "overtime_ratio": 0.05
+      },
+      "expected_probability": 0.426333333,
+      "expected_contributions": {
+        "salary_ratio": 0.0,
+        "workload_index": 15.0811925,
+        "kpi_score": -1.5223124,
+        "tenure_months": 0.0,
+        "satisfaction": 7.566333333,
+        "missed_1on1_ratio": 8.40737,
+        "overtime_ratio": -2.093966667
+      }
+    }
+  ]
+}

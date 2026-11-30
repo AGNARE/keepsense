@@ -1,0 +1,459 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from 'react'
+import * as Dialog from '@radix-ui/react-dialog'
+import { Link } from 'react-router-dom'
+import clsx from 'clsx'
+
+/* ------------------------------- Button ------------------------------- */
+
+type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'danger'
+type ButtonSize = 'sm' | 'md' | 'lg'
+
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  loading = false,
+  block = false,
+  className,
+  children,
+  disabled,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: ButtonVariant
+  size?: ButtonSize
+  loading?: boolean
+  block?: boolean
+}) {
+  return (
+    <button
+      className={clsx(
+        'ks-btn',
+        variant !== 'primary' && `ks-btn--${variant}`,
+        size !== 'md' && `ks-btn--${size}`,
+        block && 'ks-btn--block',
+        className,
+      )}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...rest}
+    >
+      {loading ? <span className="ks-btn__spinner" aria-hidden /> : null}
+      {children}
+    </button>
+  )
+}
+
+/* -------------------------------- Badge -------------------------------- */
+
+type BadgeTone = 'neutral' | 'ok' | 'warn' | 'danger' | 'brand' | 'ai' | 'outline'
+
+export function Badge({ tone = 'neutral', children, title }: { tone?: BadgeTone; children: ReactNode; title?: string }) {
+  return (
+    <span className={clsx('ks-badge', tone !== 'neutral' && `ks-badge--${tone}`)} title={title}>
+      {children}
+    </span>
+  )
+}
+
+export function AiBadge() {
+  return (
+    <Badge tone="ai" title="Получено моделью или правилами, не человеком">
+      AI
+    </Badge>
+  )
+}
+
+/* -------------------------------- Card --------------------------------- */
+
+export function Card({
+  title,
+  actions,
+  children,
+  footer,
+  className,
+  tight,
+}: {
+  title?: ReactNode
+  actions?: ReactNode
+  children: ReactNode
+  footer?: ReactNode
+  className?: string
+  tight?: boolean
+}) {
+  return (
+    <section className={clsx('ks-card', className)}>
+      {title || actions ? (
+        <header className="ks-card__head">
+          <h2 className="ks-h2">{title}</h2>
+          {actions ? <div className="ks-row">{actions}</div> : null}
+        </header>
+      ) : null}
+      <div className={clsx('ks-card__body', tight && 'ks-card__body--tight')}>{children}</div>
+      {footer ? <footer className="ks-card__foot">{footer}</footer> : null}
+    </section>
+  )
+}
+
+/* -------------------------------- Fields -------------------------------- */
+
+export function Field({
+  label,
+  required,
+  error,
+  hint,
+  htmlFor,
+  children,
+}: {
+  label: string
+  required?: boolean
+  error?: string
+  hint?: ReactNode
+  htmlFor?: string
+  children: ReactNode
+}) {
+  return (
+    <div className="ks-field">
+      <label className="ks-field__label" htmlFor={htmlFor}>
+        {label}
+        {required ? <span className="ks-field__req">обязательно</span> : null}
+      </label>
+      {children}
+      {error ? (
+        <span className="ks-field__error" role="alert">
+          <span aria-hidden>!</span>
+          {error}
+        </span>
+      ) : hint ? (
+        <span className="ks-field__hint">{hint}</span>
+      ) : null}
+    </div>
+  )
+}
+
+/* ------------------------------ Empty/Error ----------------------------- */
+
+export function EmptyState({
+  title,
+  description,
+  action,
+  icon = '✓',
+}: {
+  title: string
+  description?: ReactNode
+  action?: ReactNode
+  icon?: ReactNode
+}) {
+  return (
+    <div className="ks-empty">
+      <div className="ks-empty__icon" aria-hidden>
+        {icon}
+      </div>
+      <div className="ks-h2">{title}</div>
+      {description ? <div className="ks-xs">{description}</div> : null}
+      {action}
+    </div>
+  )
+}
+
+export function Skeleton({ height = 16, width = '100%', radius = 8 }: { height?: number; width?: number | string; radius?: number }) {
+  return <div className="ks-skeleton" style={{ height, width, borderRadius: radius }} aria-hidden />
+}
+
+export function TableSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="ks-col" style={{ gap: 10, padding: 8 }} aria-busy>
+      {Array.from({ length: rows }).map((_, index) => (
+        <Skeleton key={index} height={34} />
+      ))}
+    </div>
+  )
+}
+
+/* -------------------------------- Toasts -------------------------------- */
+
+type Toast = { id: number; message: string; tone: 'info' | 'success' | 'error' }
+type ToastContextValue = { push: (message: string, tone?: Toast['tone']) => void }
+
+const ToastContext = createContext<ToastContextValue | null>(null)
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([])
+  const counter = useRef(0)
+
+  const push = useCallback((message: string, tone: Toast['tone'] = 'info') => {
+    const id = ++counter.current
+    setToasts((current) => [...current, { id, message, tone }])
+    window.setTimeout(() => {
+      setToasts((current) => current.filter((toast) => toast.id !== id))
+    }, tone === 'error' ? 8000 : 4000)
+  }, [])
+
+  const value = useMemo(() => ({ push }), [push])
+
+  return (
+    <ToastContext.Provider value={value}>
+      {children}
+      <div className="ks-toasts" role="status" aria-live="polite">
+        {toasts.map((toast) => (
+          <div key={toast.id} className={clsx('ks-toast', toast.tone !== 'info' && `ks-toast--${toast.tone}`)}>
+            {toast.message}
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  )
+}
+
+export function useToast(): ToastContextValue {
+  const context = useContext(ToastContext)
+  if (!context) {
+    throw new Error('useToast должен использоваться внутри ToastProvider')
+  }
+  return context
+}
+
+/* -------------------------------- Modal -------------------------------- */
+
+export function Modal({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  variant = 'dialog',
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  description?: string
+  children?: ReactNode
+  footer?: ReactNode
+  variant?: 'dialog' | 'drawer'
+}) {
+  return (
+    <Dialog.Root open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="ks-overlay" />
+        <Dialog.Content className={variant === 'drawer' ? 'ks-drawer' : 'ks-dialog'}>
+          <div className="ks-dialog__head">
+            <div>
+              <Dialog.Title className="ks-h1" style={{ fontSize: 20 }}>
+                {title}
+              </Dialog.Title>
+              {description ? (
+                <Dialog.Description className="ks-xs" style={{ marginTop: 4 }}>
+                  {description}
+                </Dialog.Description>
+              ) : null}
+            </div>
+            <Dialog.Close asChild>
+              <Button variant="ghost" size="sm" aria-label="Закрыть">
+                ✕
+              </Button>
+            </Dialog.Close>
+          </div>
+          <div className="ks-dialog__body">{children}</div>
+          {footer ? <div className="ks-dialog__foot">{footer}</div> : null}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
+/* -------------------------------- Tabs --------------------------------- */
+
+export function Tabs({
+  tabs,
+  active,
+  onChange,
+}: {
+  tabs: { id: string; label: string; count?: number }[]
+  active: string
+  onChange: (id: string) => void
+}) {
+  return (
+    <div className="ks-tabs" role="tablist">
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          className="ks-tab"
+          aria-selected={active === tab.id}
+          onClick={() => onChange(tab.id)}
+        >
+          {tab.label}
+          {typeof tab.count === 'number' ? <span className="ks-tab__count ks-nums">{tab.count}</span> : null}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* ------------------------------- Crumbs -------------------------------- */
+
+export function Breadcrumbs({ items }: { items: { label: string; to?: string }[] }) {
+  return (
+    <nav className="ks-crumbs" aria-label="Хлебные крошки">
+      {items.map((item, index) => (
+        <span key={`${item.label}-${index}`} className="ks-row" style={{ gap: 6 }}>
+          {index > 0 ? (
+            <span className="ks-crumbs__sep" aria-hidden>
+              /
+            </span>
+          ) : null}
+          {item.to ? (
+            <Link to={item.to}>{item.label}</Link>
+          ) : (
+            <span className="ks-crumbs__current">{item.label}</span>
+          )}
+        </span>
+      ))}
+    </nav>
+  )
+}
+
+/* ----------------------------- Page header ----------------------------- */
+
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+  crumbs,
+  badge,
+}: {
+  title: string
+  subtitle?: ReactNode
+  actions?: ReactNode
+  crumbs?: { label: string; to?: string }[]
+  badge?: ReactNode
+}) {
+  return (
+    <div className="ks-col" style={{ gap: 10 }}>
+      {crumbs ? <Breadcrumbs items={crumbs} /> : null}
+      <div className="ks-row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+        <div className="ks-col" style={{ gap: 4 }}>
+          <div className="ks-row" style={{ gap: 10 }}>
+            <h1 className="ks-hero" style={{ fontSize: 26 }}>
+              {title}
+            </h1>
+            {badge}
+          </div>
+          {subtitle ? <p className="ks-sm ks-muted">{subtitle}</p> : null}
+        </div>
+        {actions ? <div className="ks-row">{actions}</div> : null}
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------ Stat card ------------------------------ */
+
+export function Stat({
+  label,
+  value,
+  hint,
+  tone = 'neutral',
+}: {
+  label: string
+  value: ReactNode
+  hint?: ReactNode
+  tone?: BadgeTone
+}) {
+  return (
+    <div className="ks-card ks-card__body" style={{ padding: 14 }}>
+      <div className="ks-micro">{label}</div>
+      <div
+        className="ks-nums"
+        style={{
+          font: '700 22px/1.2 var(--font)',
+          marginTop: 6,
+          color:
+            tone === 'danger'
+              ? 'var(--danger)'
+              : tone === 'warn'
+                ? 'var(--warn)'
+                : tone === 'ok'
+                  ? 'var(--ok)'
+                  : 'var(--ink)',
+        }}
+      >
+        {value}
+      </div>
+      {hint ? <div className="ks-xs" style={{ marginTop: 4 }}>{hint}</div> : null}
+    </div>
+  )
+}
+
+/* --------------------------- Accessible dialog -------------------------- */
+
+export function useConfirm() {
+  const [state, setState] = useState<{
+    open: boolean
+    title: string
+    description?: string
+    confirmLabel?: string
+    onConfirm?: () => void
+    danger?: boolean
+  }>({ open: false, title: '' })
+
+  const confirm = useCallback(
+    (options: { title: string; description?: string; confirmLabel?: string; onConfirm: () => void; danger?: boolean }) => {
+      setState({ open: true, ...options })
+    },
+    [],
+  )
+
+  const node = (
+    <Modal
+      open={state.open}
+      onClose={() => setState((current) => ({ ...current, open: false }))}
+      title={state.title}
+      description={state.description}
+      footer={
+        <>
+          <Button variant="outline" onClick={() => setState((current) => ({ ...current, open: false }))}>
+            Отмена
+          </Button>
+          <Button
+            variant={state.danger ? 'danger' : 'primary'}
+            onClick={() => {
+              state.onConfirm?.()
+              setState((current) => ({ ...current, open: false }))
+            }}
+          >
+            {state.confirmLabel ?? 'Подтвердить'}
+          </Button>
+        </>
+      }
+    />
+  )
+
+  return { confirm, node }
+}
+
+/* --------------------------- Small utilities ---------------------------- */
+
+export function useDebounced<T>(value: T, delay = 300): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(value), delay)
+    return () => window.clearTimeout(timer)
+  }, [value, delay])
+  return debounced
+}
+
+export function Id({ prefix }: { prefix: string }) {
+  return <span id={useId()}>{prefix}</span>
+}

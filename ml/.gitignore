@@ -1,0 +1,17 @@
+# Виртуальное окружение и кеши инструментов
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Артефакты моделей: бинарники .joblib не коммитим (они воспроизводятся
+# командой `make train` / `uv run python -m keepsense_ml.train`),
+# паспорта и указатели current.json — текст, их хранить полезно.
+models/**/model.joblib
+
+# Отчёты генерируются автоматически при обучении
+reports/*.md

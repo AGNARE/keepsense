@@ -1,0 +1,75 @@
+/*
+ * Дизайн-токены KeepSense (ТЗ 10.3, решение D-006).
+ * Имена совпадают с proto.css из редизайна: при появлении файла он имеет приоритет.
+ */
+:root {
+  /* Базовые цвета */
+  --surface: #ffffff;
+  --brand: #1b4fa8;
+  --ok: #0b7a5e;
+  --warn: #9a5a0f;
+  --danger: #b5261b;
+  --ai: #4f3bd0;
+  --ink: #0b1626;
+  --line: #e2e8f0;
+
+  /* Производные */
+  --bg: #f5f7fb;
+  --bg-grad: radial-gradient(1200px 600px at 20% -10%, #eef3ff 0%, #f6f8fc 45%, #f7f9fc 100%);
+  --ink-muted: #5b6676;
+  --ink-soft: #7d8798;
+  --surface-2: #f8fafc;
+  --surface-3: #eef2f8;
+
+  --brand-soft: rgb(27 79 168 / 12%);
+  --ok-soft: rgb(11 122 94 / 12%);
+  --warn-soft: rgb(154 90 15 / 13%);
+  --danger-soft: rgb(181 38 27 / 12%);
+  --ai-soft: rgb(79 59 208 / 12%);
+  --neutral-soft: #eef2f7;
+
+  /* Тени и радиусы */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgb(11 22 38 / 6%);
+  --shadow: 0 6px 20px rgb(11 22 38 / 8%);
+  --shadow-lg: 0 18px 48px rgb(11 22 38 / 14%);
+
+  /* Пространство */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+
+  /* Типографика */
+  --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --t-hero: 700 32px/1.15 var(--font);
+  --t-h1: 700 24px/1.2 var(--font);
+  --t-h2: 700 17px/1.3 var(--font);
+  --t-h3: 700 14px/1.35 var(--font);
+  --t-sm: 400 13.5px/1.5 var(--font);
+  --t-xs: 400 12px/1.45 var(--font);
+  --t-micro: 600 10.5px/1.2 var(--font);
+
+  /* Фокус */
+  --focus: 0 0 0 3px rgb(27 79 168 / 28%);
+
+  --sidebar-w: 244px;
+  --header-h: 60px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,56 @@
+name: keepsense
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: keepsense
+      POSTGRES_USER: keepsense
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keepsense -d keepsense"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  ml:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.ml
+    environment:
+      ML_INTERNAL_TOKEN: ${ML_INTERNAL_TOKEN:?задайте ML_INTERNAL_TOKEN}
+      ML_TRAIN_ENABLED: "false"
+    expose:
+      - "8001"
+    volumes:
+      - models:/app/models
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    depends_on:
+      db:
+        condition: service_healthy
+      ml:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/keepsense
+      SPRING_DATASOURCE_USERNAME: keepsense
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      KEEPSENSE_ML_BASE_URL: http://ml:8001
+      ML_INTERNAL_TOKEN: ${ML_INTERNAL_TOKEN}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      SERVER_PORT: "8080"
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  models:

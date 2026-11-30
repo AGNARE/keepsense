@@ -1,0 +1,115 @@
+/* Базовая типографика и сброс. Классы префиксованы ks-, чтобы не конфликтовать с CSS Modules страниц. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  background-image: var(--bg-grad);
+  color: var(--ink);
+  font: var(--t-sm);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+a {
+  color: var(--brand);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+  border-radius: var(--radius-sm);
+}
+
+.ks-hero {
+  font: var(--t-hero);
+  letter-spacing: -0.02em;
+}
+.ks-h1 {
+  font: var(--t-h1);
+  letter-spacing: -0.015em;
+}
+.ks-h2 {
+  font: var(--t-h2);
+}
+.ks-h3 {
+  font: var(--t-h3);
+}
+.ks-sm {
+  font: var(--t-sm);
+}
+.ks-xs {
+  font: var(--t-xs);
+  color: var(--ink-muted);
+}
+.ks-micro {
+  font: var(--t-micro);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.ks-muted {
+  color: var(--ink-muted);
+}
+.ks-nums {
+  font-variant-numeric: tabular-nums;
+}
+.ks-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.ks-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.ks-grow {
+  flex: 1;
+}
+.ks-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.ks-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
