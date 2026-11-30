@@ -76,6 +76,16 @@ public class ProjectsFacadeImpl implements ProjectsFacade {
     }
 
     @Override
+    public List<TaskInfo> findTasks(UUID organizationId, java.util.Collection<UUID> taskIds) {
+        if (taskIds == null || taskIds.isEmpty()) {
+            return List.of();
+        }
+        return taskRepository.findByOrganizationIdAndIdIn(organizationId, taskIds).stream()
+                .map(this::toInfo)
+                .toList();
+    }
+
+    @Override
     public Optional<ProjectInfo> findProject(UUID organizationId, UUID projectId) {
         return projectRepository
                 .findByIdAndOrganizationId(projectId, organizationId)

@@ -1,0 +1,94 @@
+{
+  "algorithm": "LOGREG",
+  "version": "2026.11.30-2",
+  "trained_at": "2026-11-30T12:36:55Z",
+  "data_origin": "SYNTHETIC",
+  "feature_schema_version": 1,
+  "calibrated": false,
+  "metrics": {
+    "roc_auc": 0.693150747,
+    "pr_auc": 0.31754097,
+    "brier": 0.121884326,
+    "ece": 0.011615286,
+    "recall_at_top20": 0.365384615,
+    "confusion_matrix_0_5": {
+      "tn": 843,
+      "fp": 1,
+      "fn": 151,
+      "tp": 5
+    },
+    "n_test": 1000,
+    "positive_rate_test": 0.156,
+    "bayes_ceiling_roc_auc": 0.699928371
+  },
+  "n_train": 4000,
+  "n_test": 1000,
+  "positive_rate": 0.156,
+  "baselines": {
+    "salary_ratio": 1.004037,
+    "workload_index": 0.851593,
+    "kpi_score": 62.388438,
+    "tenure_months": 23.0,
+    "satisfaction": 0.561592,
+    "missed_1on1_ratio": 0.139263,
+    "overtime_ratio": 0.112819
+  },
+  "description_ru": "Логистическая регрессия: простая и интерпретируемая модель.",
+  "seed": 42,
+  "n": 5000,
+  "source": "synthetic",
+  "data_hash": "4b557e02a48d02cc3a904fb24ccf08b6825b0e3d16342687c43ee74544d8a023",
+  "bayes_ceiling_roc_auc": 0.699928371,
+  "hyperparameters": {
+    "penalty": "l2",
+    "C": 1.0,
+    "max_iter": 1000,
+    "solver": "lbfgs",
+    "scaler": "StandardScaler",
+    "random_state": 42,
+    "l2_regularization": "l1_ratio=0"
+  },
+  "library_versions": {
+    "python": "3.13.14",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "joblib": "1.6.0"
+  },
+  "train_seconds": 0.041,
+  "trained_by": "CLI",
+  "feature_names": [
+    "salary_ratio",
+    "workload_index",
+    "kpi_score",
+    "tenure_months",
+    "satisfaction",
+    "missed_1on1_ratio",
+    "overtime_ratio"
+  ],
+  "coefficients": {
+    "standardized": {
+      "salary_ratio": -0.21935512660414513,
+      "workload_index": 0.23507250294417786,
+      "kpi_score": -0.3432433489013072,
+      "tenure_months": -0.16718726873427905,
+      "satisfaction": -0.27573073715286656,
+      "missed_1on1_ratio": 0.17736019874772413,
+      "overtime_ratio": 0.12579126112727518
+    },
+    "raw": {
+      "salary_ratio": -1.0864009318902503,
+      "workload_index": 0.7801020324321595,
+      "kpi_score": -0.024639052898992337,
+      "tenure_months": -0.008729410983301772,
+      "satisfaction": -1.7568245811316725,
+      "missed_1on1_ratio": 1.374193277187901,
+      "overtime_ratio": 1.2604851048339876
+    },
+    "intercept": {
+      "raw": -1.847862704517305,
+      "center": 2.7724279703509787
+    }
+  },
+  "model_sha256": "d9929bc68858768d5b3d837517a8dbd067c43f629b125964f33d628eebe49123"
+}

@@ -1,0 +1,7 @@
+{
+  "algorithm": "LOGREG",
+  "version": "2026.11.30-2",
+  "updated_at": "2026-11-30T12:36:55Z",
+  "model_card": "model_card.json",
+  "model_sha256": "d9929bc68858768d5b3d837517a8dbd067c43f629b125964f33d628eebe49123"
+}

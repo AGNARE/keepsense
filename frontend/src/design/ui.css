@@ -431,6 +431,51 @@
   color: var(--ink-soft);
   font-size: 20px;
 }
+.ks-empty__icon--danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* Сегментированный переключатель (плотность, «Я / Команда») */
+.ks-segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.ks-segmented__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: var(--t-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ks-segmented__item:hover {
+  color: var(--ink);
+  background: var(--surface-3);
+}
+.ks-segmented__item[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.ks-segmented__count {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 10.5px;
+}
 .ks-skeleton {
   border-radius: 8px;
   background: linear-gradient(90deg, #eef2f7 25%, #f6f8fb 37%, #eef2f7 63%);

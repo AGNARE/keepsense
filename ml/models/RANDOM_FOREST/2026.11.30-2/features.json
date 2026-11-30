@@ -1,0 +1,53 @@
+{
+  "algorithm": "RANDOM_FOREST",
+  "version": "2026.11.30-2",
+  "feature_schema_version": 1,
+  "features": [
+    "salary_ratio",
+    "workload_index",
+    "kpi_score",
+    "tenure_months",
+    "satisfaction",
+    "missed_1on1_ratio",
+    "overtime_ratio"
+  ],
+  "ranges": {
+    "salary_ratio": [
+      0.3,
+      3.0
+    ],
+    "workload_index": [
+      0.0,
+      2.0
+    ],
+    "kpi_score": [
+      0.0,
+      100.0
+    ],
+    "tenure_months": [
+      0.0,
+      600.0
+    ],
+    "satisfaction": [
+      0.0,
+      1.0
+    ],
+    "missed_1on1_ratio": [
+      0.0,
+      1.0
+    ],
+    "overtime_ratio": [
+      0.0,
+      1.0
+    ]
+  },
+  "baselines": {
+    "salary_ratio": 1.004037,
+    "workload_index": 0.851593,
+    "kpi_score": 62.388438,
+    "tenure_months": 23.0,
+    "satisfaction": 0.561592,
+    "missed_1on1_ratio": 0.139263,
+    "overtime_ratio": 0.112819
+  }
+}

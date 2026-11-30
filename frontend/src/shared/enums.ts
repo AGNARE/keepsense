@@ -157,6 +157,79 @@ export const NOTIFICATION_TYPES: Record<string, string> = {
   INVITATION_CREATED: 'Создано приглашение',
 }
 
+export const ABSENCE_TYPES = map({
+  VACATION: { label: 'Отпуск', tone: 'brand' },
+  SICK: { label: 'Больничный', tone: 'warn' },
+  OTHER: { label: 'Прочее', tone: 'neutral' },
+})
+
+export const TIME_SOURCES = map({
+  MANUAL: { label: 'Вручную', tone: 'neutral' },
+  IMPORT: { label: 'Импорт', tone: 'neutral' },
+  TASK: { label: 'По задаче', tone: 'brand' },
+})
+
+export const USER_STATUSES = map({
+  ACTIVE: { label: 'Активен', tone: 'ok' },
+  INVITED: { label: 'Приглашён', tone: 'brand' },
+  BLOCKED: { label: 'Заблокирован', tone: 'danger' },
+})
+
+export const TASK_EVENT_TYPES: Record<string, string> = {
+  CREATED: 'Задача создана',
+  STATUS_CHANGED: 'Смена статуса',
+  REOPENED: 'Задача переоткрыта',
+  ASSIGNEE_CHANGED: 'Смена исполнителя',
+  ESTIMATE_CHANGED: 'Изменена оценка трудозатрат',
+  DUE_CHANGED: 'Изменён срок',
+  ARCHIVED: 'Задача в архиве',
+  UPDATED: 'Поля задачи изменены',
+}
+
+/**
+ * Подсказки к признакам модели (ТЗ 5.1): что означает значение и где взять данные,
+ * если признак не рассчитан по факту (FR-RSK-6, UX-9).
+ */
+export const FEATURE_GUIDE: Record<string, { hint: string; source: string; link?: string; permission?: string }> = {
+  salary_ratio: {
+    hint: 'Оклад относительно среднего по грейду',
+    source: 'Карточка сотрудника',
+    link: '/people',
+    permission: 'salary.read',
+  },
+  workload_index: {
+    hint: 'Остаток часов по открытым задачам к ёмкости на 14 дней',
+    source: 'Задачи проекта',
+    link: '/projects',
+    permission: 'project.read',
+  },
+  kpi_score: {
+    hint: 'KPI за последний полный месяц, 0–100',
+    source: 'Завершённые задачи и оценка руководителя',
+    link: '/ratings',
+    permission: 'rating.write',
+  },
+  tenure_months: { hint: 'Полных месяцев с даты приёма', source: 'Дата приёма в карточке' },
+  satisfaction: {
+    hint: 'Средняя оценка пульс-опроса за 90 дней',
+    source: 'Пульс-опрос',
+    link: '/surveys',
+    permission: 'survey.take',
+  },
+  missed_1on1_ratio: {
+    hint: 'Доля пропущенных встреч 1:1 за 90 дней',
+    source: 'Встречи 1:1',
+    link: '/one-on-ones',
+    permission: 'oneonone.read',
+  },
+  overtime_ratio: {
+    hint: 'Часы сверх нормы за 30 дней к ёмкости',
+    source: 'Учёт часов',
+    link: '/time',
+    permission: 'timeentry.write',
+  },
+}
+
 export function meta(dictionary: Record<string, Meta>, code: string | null | undefined): Meta {
   if (!code) return { label: '—', tone: 'neutral' }
   return dictionary[code] ?? { label: code, tone: 'neutral' }

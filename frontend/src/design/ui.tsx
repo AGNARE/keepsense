@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
@@ -53,8 +54,36 @@ export function Button({
   )
 }
 
-/* -------------------------------- Badge -------------------------------- */
+/** Ссылка, выглядящая кнопкой: навигация остаётся ссылкой (клавиатура, «открыть в новой вкладке»). */
+export function LinkButton({
+  to,
+  variant = 'primary',
+  size = 'md',
+  children,
+  className,
+}: {
+  to: string
+  variant?: ButtonVariant
+  size?: ButtonSize
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <Link
+      to={to}
+      className={clsx(
+        'ks-btn',
+        variant !== 'primary' && `ks-btn--${variant}`,
+        size !== 'md' && `ks-btn--${size}`,
+        className,
+      )}
+    >
+      {children}
+    </Link>
+  )
+}
 
+/* -------------------------------- Badge -------------------------------- */
 type BadgeTone = 'neutral' | 'ok' | 'warn' | 'danger' | 'brand' | 'ai' | 'outline'
 
 export function Badge({ tone = 'neutral', children, title }: { tone?: BadgeTone; children: ReactNode; title?: string }) {
@@ -141,6 +170,62 @@ export function Field({
 }
 
 /* ------------------------------ Empty/Error ----------------------------- */
+
+export function ErrorState({
+  title = 'Не удалось загрузить данные',
+  message,
+  onRetry,
+  retryLabel = 'Повторить',
+}: {
+  title?: string
+  message?: ReactNode
+  onRetry?: () => void
+  retryLabel?: string
+}) {
+  return (
+    <div className="ks-empty" role="alert">
+      <div className="ks-empty__icon ks-empty__icon--danger" aria-hidden>
+        !
+      </div>
+      <div className="ks-h2">{title}</div>
+      <div className="ks-xs">{message ?? 'Сервис не ответил. Проверьте соединение и попробуйте ещё раз.'}</div>
+      {onRetry ? (
+        <Button variant="outline" size="sm" onClick={onRetry} style={{ marginTop: 6 }}>
+          {retryLabel}
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
+export function Segmented({
+  items,
+  value,
+  onChange,
+  label,
+}: {
+  items: { id: string; label: string; count?: number }[]
+  value: string
+  onChange: (id: string) => void
+  label: string
+}) {
+  return (
+    <div className="ks-segmented" role="group" aria-label={label}>
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          className="ks-segmented__item"
+          aria-pressed={value === item.id}
+          onClick={() => onChange(item.id)}
+        >
+          {item.label}
+          {typeof item.count === 'number' ? <span className="ks-segmented__count ks-nums">{item.count}</span> : null}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 export function EmptyState({
   title,
@@ -273,30 +358,77 @@ export function Modal({
 
 /* -------------------------------- Tabs --------------------------------- */
 
+export function tabIds(baseId: string, tabIdValue: string): { tab: string; panel: string } {
+  return { tab: `${baseId}-tab-${tabIdValue}`, panel: `${baseId}-panel-${tabIdValue}` }
+}
+
 export function Tabs({
   tabs,
   active,
   onChange,
+  baseId,
+  label = 'Вкладки',
 }: {
   tabs: { id: string; label: string; count?: number }[]
   active: string
   onChange: (id: string) => void
+  baseId?: string
+  label?: string
 }) {
+  const generated = useId()
+  const prefix = baseId ?? generated
+  const buttons = useRef<Record<string, HTMLButtonElement | null>>({})
+
+  const focusTab = (id: string) => {
+    onChange(id)
+    buttons.current[id]?.focus()
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const index = tabs.findIndex((tab) => tab.id === active)
+    if (index < 0) return
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault()
+      const delta = event.key === 'ArrowRight' ? 1 : -1
+      const next = tabs[(index + delta + tabs.length) % tabs.length]
+      if (next) focusTab(next.id)
+    }
+    if (event.key === 'Home') {
+      event.preventDefault()
+      const first = tabs[0]
+      if (first) focusTab(first.id)
+    }
+    if (event.key === 'End') {
+      event.preventDefault()
+      const last = tabs[tabs.length - 1]
+      if (last) focusTab(last.id)
+    }
+  }
+
   return (
-    <div className="ks-tabs" role="tablist">
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          type="button"
-          role="tab"
-          className="ks-tab"
-          aria-selected={active === tab.id}
-          onClick={() => onChange(tab.id)}
-        >
-          {tab.label}
-          {typeof tab.count === 'number' ? <span className="ks-tab__count ks-nums">{tab.count}</span> : null}
-        </button>
-      ))}
+    <div className="ks-tabs" role="tablist" aria-label={label} onKeyDown={handleKeyDown}>
+      {tabs.map((tab) => {
+        const ids = tabIds(prefix, tab.id)
+        return (
+          <button
+            key={tab.id}
+            ref={(node) => {
+              buttons.current[tab.id] = node
+            }}
+            type="button"
+            role="tab"
+            id={ids.tab}
+            className="ks-tab"
+            aria-selected={active === tab.id}
+            aria-controls={ids.panel}
+            tabIndex={active === tab.id ? 0 : -1}
+            onClick={() => onChange(tab.id)}
+          >
+            {tab.label}
+            {typeof tab.count === 'number' ? <span className="ks-tab__count ks-nums">{tab.count}</span> : null}
+          </button>
+        )
+      })}
     </div>
   )
 }

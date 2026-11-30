@@ -1,23 +1,43 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { request } from '@/api/client'
 import type {
+  AbsenceDto,
   AuditEntryDto,
   BoardResponse,
+  CreateAbsenceInput,
+  CreateProjectInput,
+  CreateTaskInput,
+  DepartmentDto,
   EmployeeDto,
+  EmployeeListParams,
   HomeQueueResponse,
   HrActionDto,
   ImportJobDto,
+  InviteUserInput,
+  InviteUserResponse,
+  LinkResponse,
   MeResponse,
   ModelCard,
   NotificationDto,
   OneOnOneDto,
+  OrgDto,
   PageResponse,
   ProjectDto,
+  RatingDto,
+  RatingInput,
   RecommendationView,
   RiskSnapshotView,
+  Role,
   SignalSnapshotView,
   SurveyRoundDto,
+  TaskDetailResponse,
   TaskDto,
+  TaskStatus,
+  TimeEntryDto,
+  TimelineResponse,
+  UpdateTaskInput,
+  UpsertTimeEntryInput,
+  UserDto,
 } from '@/api/types'
 
 /** Ключи кеша в одном месте — чтобы инвалидация была предсказуемой. */
@@ -26,15 +46,25 @@ export const keys = {
   queue: ['home', 'queue'] as const,
   employees: (params: Record<string, unknown>) => ['employees', params] as const,
   employee: (id: string) => ['employees', id] as const,
+  employeeTasks: (id: string) => ['employees', id, 'tasks'] as const,
+  signals: (id: string) => ['employees', id, 'signals'] as const,
+  departments: ['departments'] as const,
+  org: ['org'] as const,
   risk: (params: Record<string, unknown>) => ['risk', params] as const,
   riskCard: (id: string) => ['risk', id] as const,
   recommendations: ['recommendations'] as const,
   actions: (params: Record<string, unknown>) => ['actions', params] as const,
   action: (id: string) => ['actions', id] as const,
-  projects: ['projects'] as const,
+  projects: (params: Record<string, unknown>) => ['projects', 'list', params] as const,
+  project: (id: string) => ['projects', id] as const,
   board: (id: string, params: Record<string, unknown>) => ['projects', id, 'board', params] as const,
+  timeline: (id: string) => ['projects', id, 'timeline'] as const,
   task: (id: string) => ['tasks', id] as const,
-  myTasks: ['me', 'tasks'] as const,
+  myTasks: (params: Record<string, unknown>) => ['me', 'tasks', params] as const,
+  timeEntries: (params: Record<string, unknown>) => ['time-entries', params] as const,
+  absences: (params: Record<string, unknown>) => ['absences', params] as const,
+  ratings: (period: string) => ['ratings', period] as const,
+  users: ['users'] as const,
   notifications: ['notifications'] as const,
   models: ['models'] as const,
   surveys: ['surveys'] as const,
@@ -43,7 +73,9 @@ export const keys = {
   imports: ['imports'] as const,
 }
 
-function toQuery(params: Record<string, unknown>): string {
+type QueryParams = Record<string, unknown>
+
+function toQuery(params: QueryParams): string {
   const search = new URLSearchParams()
   Object.entries(params).forEach(([key, value]) => {
     if (value === undefined || value === null || value === '') return
@@ -59,10 +91,11 @@ function toQuery(params: Record<string, unknown>): string {
 
 /* ------------------------------ Сотрудники ------------------------------ */
 
-export function useEmployees(params: Record<string, unknown> = {}) {
+export function useEmployees(params: EmployeeListParams = {}) {
   return useQuery({
-    queryKey: keys.employees(params),
-    queryFn: () => request<PageResponse<EmployeeDto>>(`/employees${toQuery(params)}`),
+    queryKey: keys.employees({ ...params }),
+    queryFn: () => request<PageResponse<EmployeeDto>>(`/employees${toQuery({ ...params })}`),
+    placeholderData: (previous) => previous,
   })
 }
 
@@ -74,9 +107,22 @@ export function useEmployee(id: string | undefined) {
   })
 }
 
+/**
+ * Задачи сотрудника для вкладки «Задачи» карточки 360.
+ * Контракт `GET /employees/{id}/tasks` — расширение раздела 8.2 рядом с `/employees/{id}/signals`.
+ */
+export function useEmployeeTasks(id: string | undefined, params: QueryParams = {}) {
+  return useQuery({
+    queryKey: [...keys.employeeTasks(id ?? ''), params] as const,
+    queryFn: () => request<PageResponse<TaskDto>>(`/employees/${id}/tasks${toQuery(params)}`),
+    enabled: Boolean(id),
+    retry: false,
+  })
+}
+
 export function useSignals(employeeId: string | undefined) {
   return useQuery({
-    queryKey: ['signals', employeeId],
+    queryKey: keys.signals(employeeId ?? ''),
     queryFn: () => request<SignalSnapshotView>(`/employees/${employeeId}/signals`),
     enabled: Boolean(employeeId),
   })
@@ -91,9 +137,21 @@ export function useEmployeeRecommendation(employeeId: string | undefined) {
   })
 }
 
+export function useDepartments() {
+  return useQuery({
+    queryKey: keys.departments,
+    queryFn: () => request<DepartmentDto[]>('/departments'),
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useOrg() {
+  return useQuery({ queryKey: keys.org, queryFn: () => request<OrgDto>('/org'), staleTime: 5 * 60_000 })
+}
+
 /* --------------------------------- Риск --------------------------------- */
 
-export function useRisk(params: Record<string, unknown> = {}) {
+export function useRisk(params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.risk(params),
     queryFn: () => request<PageResponse<RiskSnapshotView>>(`/risk${toQuery(params)}`),
@@ -130,10 +188,11 @@ export function useSimulateRisk() {
 
 /* ------------------------------- Действия ------------------------------- */
 
-export function useActions(params: Record<string, unknown> = {}) {
+export function useActions(params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.actions(params),
     queryFn: () => request<PageResponse<HrActionDto>>(`/actions${toQuery(params)}`),
+    placeholderData: (previous) => previous,
   })
 }
 
@@ -162,8 +221,7 @@ export function useActionTransition(id: string) {
 export function useCreateAction() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: Record<string, unknown>) =>
-      request<HrActionDto>('/actions', { method: 'POST', body }),
+    mutationFn: (body: Record<string, unknown>) => request<HrActionDto>('/actions', { method: 'POST', body }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['actions'] })
       queryClient.invalidateQueries({ queryKey: keys.queue })
@@ -173,40 +231,263 @@ export function useCreateAction() {
 
 /* ------------------------------- Проекты -------------------------------- */
 
-export function useProjects() {
-  return useQuery({ queryKey: keys.projects, queryFn: () => request<ProjectDto[]>('/projects') })
+export function useProjects(params: QueryParams = {}) {
+  return useQuery({
+    queryKey: keys.projects(params),
+    queryFn: () => request<PageResponse<ProjectDto>>(`/projects${toQuery(params)}`),
+  })
 }
 
-export function useBoard(projectId: string | undefined, params: Record<string, unknown> = {}) {
+export function useProject(projectId: string | undefined) {
+  return useQuery({
+    queryKey: keys.project(projectId ?? ''),
+    queryFn: () => request<ProjectDto>(`/projects/${projectId}`),
+    enabled: Boolean(projectId),
+  })
+}
+
+export function useBoard(projectId: string | undefined, params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.board(projectId ?? '', params),
     queryFn: () => request<BoardResponse>(`/projects/${projectId}/board${toQuery(params)}`),
     enabled: Boolean(projectId),
+    placeholderData: (previous) => previous,
+  })
+}
+
+export function useTimeline(projectId: string | undefined) {
+  return useQuery({
+    queryKey: keys.timeline(projectId ?? ''),
+    queryFn: () => request<TimelineResponse>(`/projects/${projectId}/timeline`),
+    enabled: Boolean(projectId),
+  })
+}
+
+export function useCreateProject() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: CreateProjectInput) => request<ProjectDto>('/projects', { method: 'POST', body }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['projects'] }),
+  })
+}
+
+export function useArchiveProject() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (projectId: string) => request<ProjectDto>(`/projects/${projectId}/archive`, { method: 'POST' }),
+    onSuccess: (project) => {
+      queryClient.invalidateQueries({ queryKey: ['projects'] })
+      queryClient.invalidateQueries({ queryKey: keys.project(project.id) })
+    },
   })
 }
 
 export function useTask(taskId: string | undefined) {
   return useQuery({
     queryKey: keys.task(taskId ?? ''),
-    queryFn: () => request<TaskDto & { events?: unknown[] }>(`/tasks/${taskId}`),
+    queryFn: () => request<TaskDetailResponse>(`/tasks/${taskId}`),
     enabled: Boolean(taskId),
   })
 }
 
-export function useMyTasks() {
-  return useQuery({ queryKey: keys.myTasks, queryFn: () => request<TaskDto[]>('/me/tasks') })
-}
-
-export function useUpdateTaskStatus() {
+export function useCreateTask(projectId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ taskId, status, version }: { taskId: string; status: string; version: number }) =>
-      request<TaskDto>(`/tasks/${taskId}/status`, { method: 'POST', body: { status, version } }),
-    onSuccess: (task) => {
+    mutationFn: (body: CreateTaskInput) =>
+      request<TaskDto>(`/projects/${projectId}/tasks`, { method: 'POST', body }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['projects', projectId] })
       queryClient.invalidateQueries({ queryKey: ['projects'] })
-      queryClient.invalidateQueries({ queryKey: keys.task(task.id) })
-      queryClient.invalidateQueries({ queryKey: keys.myTasks })
     },
+  })
+}
+
+export function useUpdateTask(taskId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: UpdateTaskInput) => request<TaskDto>(`/tasks/${taskId}`, { method: 'PATCH', body }),
+    onSuccess: (task) => {
+      queryClient.invalidateQueries({ queryKey: keys.task(taskId) })
+      queryClient.invalidateQueries({ queryKey: ['projects', task.projectId] })
+      queryClient.invalidateQueries({ queryKey: ['me', 'tasks'] })
+    },
+  })
+}
+
+/** Перенос задачи между колонками: оптимистично, с откатом при ошибке сервера (FR-PRJ-5). */
+export function useMoveTask(projectId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ taskId, status, version }: { taskId: string; status: TaskStatus; version: number }) =>
+      request<TaskDto>(`/tasks/${taskId}/status`, { method: 'POST', body: { status, version } }),
+    onMutate: async ({ taskId, status }) => {
+      const scope = { queryKey: ['projects', projectId, 'board'] as const }
+      await queryClient.cancelQueries(scope)
+      const snapshots = queryClient.getQueriesData<BoardResponse>(scope)
+      snapshots.forEach(([queryKey, board]) => {
+        if (board) queryClient.setQueryData<BoardResponse>(queryKey, moveTaskOnBoard(board, taskId, status))
+      })
+      return { snapshots }
+    },
+    onError: (_error, _variables, context) => {
+      context?.snapshots.forEach(([queryKey, board]) => {
+        if (board) queryClient.setQueryData(queryKey, board)
+      })
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['projects', projectId] })
+      queryClient.invalidateQueries({ queryKey: ['me', 'tasks'] })
+    },
+  })
+}
+
+function moveTaskOnBoard(board: BoardResponse, taskId: string, status: TaskStatus): BoardResponse {
+  let moved: TaskDto | undefined
+  const stripped = board.columns.map((column) => {
+    const found = column.tasks.find((task) => task.id === taskId)
+    if (found) moved = { ...found, status }
+    return { ...column, tasks: column.tasks.filter((task) => task.id !== taskId) }
+  })
+  if (!moved) return board
+  const columns = stripped.map((column) =>
+    column.status === status
+      ? { ...column, tasks: [moved as TaskDto, ...column.tasks], count: column.count + 1 }
+      : { ...column, count: column.tasks.length },
+  )
+  return { ...board, columns, total: board.total }
+}
+
+export function useMyTasks(params: QueryParams = {}) {
+  return useQuery({
+    queryKey: keys.myTasks(params),
+    queryFn: () => request<PageResponse<TaskDto>>(`/me/tasks${toQuery(params)}`),
+    placeholderData: (previous) => previous,
+  })
+}
+
+/** «Мои задачи» и карточки меняют статус через тот же эндпоинт — без знания проекта. */
+export function useChangeTaskStatus() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ taskId, status, version }: { taskId: string; status: TaskStatus; version: number }) =>
+      request<TaskDto>(`/tasks/${taskId}/status`, { method: 'POST', body: { status, version } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['me', 'tasks'] })
+      queryClient.invalidateQueries({ queryKey: ['tasks'] })
+      queryClient.invalidateQueries({ queryKey: ['projects'] })
+    },
+  })
+}
+
+/* --------------------------------- Часы --------------------------------- */
+
+export function useTimeEntries(params: QueryParams = {}) {
+  return useQuery({
+    queryKey: keys.timeEntries(params),
+    queryFn: () => request<TimeEntryDto[]>(`/time-entries${toQuery(params)}`),
+    enabled: Boolean(params.employeeId && params.from && params.to),
+  })
+}
+
+export function useUpsertTimeEntry() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: UpsertTimeEntryInput) =>
+      request<TimeEntryDto>('/time-entries', { method: 'PUT', body }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['time-entries'] }),
+  })
+}
+
+export function useAbsences(params: QueryParams = {}) {
+  return useQuery({
+    queryKey: keys.absences(params),
+    queryFn: () => request<AbsenceDto[]>(`/absences${toQuery(params)}`),
+    enabled: Boolean(params.employeeId),
+  })
+}
+
+export function useCreateAbsence() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: CreateAbsenceInput) => request<AbsenceDto>('/absences', { method: 'POST', body }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['absences'] }),
+  })
+}
+
+export function useDeleteAbsence() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (absenceId: string) => request<void>(`/absences/${absenceId}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['absences'] }),
+  })
+}
+
+/* -------------------------------- Оценки -------------------------------- */
+
+export function useRatings(period: string, employeeId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: [...keys.ratings(period), employeeId ?? 'team'] as const,
+    queryFn: () =>
+      request<RatingDto[]>(
+        `/ratings${toQuery({ period, ...(employeeId ? { employeeId } : {}) })}`,
+      ),
+    enabled,
+    retry: false,
+  })
+}
+
+export function useSaveRatings(period: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (ratings: RatingInput[]) =>
+      request<RatingDto[]>(`/ratings${toQuery({ period })}`, { method: 'PUT', body: { ratings } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['ratings'] })
+      queryClient.invalidateQueries({ queryKey: ['employees'] })
+    },
+  })
+}
+
+/* ----------------------------- Пользователи ----------------------------- */
+
+export function useUsers() {
+  return useQuery({ queryKey: keys.users, queryFn: () => request<UserDto[]>('/users') })
+}
+
+export function useInviteUser() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: InviteUserInput) =>
+      request<InviteUserResponse>('/users/invite', { method: 'POST', body }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: keys.users })
+      queryClient.invalidateQueries({ queryKey: ['employees'] })
+    },
+  })
+}
+
+export function useBlockUser() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, blocked }: { userId: string; blocked: boolean }) =>
+      request<void>(`/users/${userId}/${blocked ? 'block' : 'unblock'}`, { method: 'POST' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.users }),
+  })
+}
+
+export function useChangeUserRole() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, role }: { userId: string; role: Role }) =>
+      request<void>(`/users/${userId}/role`, { method: 'POST', body: { role } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.users }),
+  })
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (userId: string) =>
+      request<LinkResponse>(`/users/${userId}/reset-password`, { method: 'POST' }),
   })
 }
 
@@ -267,7 +548,7 @@ export function useCurrentSurvey() {
   })
 }
 
-export function useOneOnOnes(params: Record<string, unknown> = {}) {
+export function useOneOnOnes(params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.oneOnOnes(params),
     queryFn: () => request<PageResponse<OneOnOneDto>>(`/one-on-ones${toQuery(params)}`),
@@ -276,7 +557,7 @@ export function useOneOnOnes(params: Record<string, unknown> = {}) {
 
 /* -------------------------------- Прочее -------------------------------- */
 
-export function useAudit(params: Record<string, unknown> = {}) {
+export function useAudit(params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.audit(params),
     queryFn: () => request<PageResponse<AuditEntryDto>>(`/audit${toQuery(params)}`),

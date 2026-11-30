@@ -1,0 +1,141 @@
+{
+  "algorithm": "RULES",
+  "version": "2026.11.30-1",
+  "trained_at": "2026-11-30T12:19:17Z",
+  "data_origin": "SYNTHETIC",
+  "feature_schema_version": 1,
+  "calibrated": false,
+  "metrics": {
+    "roc_auc": 0.653656277,
+    "pr_auc": 0.298695982,
+    "brier": 0.132297169,
+    "ece": 0.080517994,
+    "recall_at_top20": 0.346153846,
+    "confusion_matrix_0_5": {
+      "tn": 841,
+      "fp": 3,
+      "fn": 147,
+      "tp": 9
+    },
+    "n_test": 1000,
+    "positive_rate_test": 0.156,
+    "bayes_ceiling_roc_auc": 0.699928371
+  },
+  "n_train": 4000,
+  "n_test": 1000,
+  "positive_rate": 0.156,
+  "baselines": {
+    "salary_ratio": 1.004037,
+    "workload_index": 0.851593,
+    "kpi_score": 62.388438,
+    "tenure_months": 23.0,
+    "satisfaction": 0.561592,
+    "missed_1on1_ratio": 0.139263,
+    "overtime_ratio": 0.112819
+  },
+  "description_ru": "Взвешенные правила: прозрачная эвристика, используется как fallback на стороне бэкенда.",
+  "seed": 42,
+  "n": 5000,
+  "source": "synthetic",
+  "data_hash": "4b557e02a48d02cc3a904fb24ccf08b6825b0e3d16342687c43ee74544d8a023",
+  "bayes_ceiling_roc_auc": 0.699928371,
+  "hyperparameters": {
+    "weights": {
+      "salary_ratio": 0.15,
+      "workload_index": 0.22,
+      "kpi_score": 0.1,
+      "tenure_months": 0.08,
+      "satisfaction": 0.25,
+      "missed_1on1_ratio": 0.1,
+      "overtime_ratio": 0.1
+    },
+    "parameters": {
+      "salary_gap": {
+        "offset": 1.0,
+        "scale": 0.5
+      },
+      "workload": {
+        "offset": 0.6,
+        "scale": 0.8
+      },
+      "low_kpi": {
+        "offset": 70.0,
+        "scale": 50.0
+      },
+      "short_tenure": {
+        "offset": 18.0,
+        "scale": 18.0
+      },
+      "low_satisfaction": {
+        "offset": 0.6,
+        "scale": 0.6
+      },
+      "missed_1on1_ratio": {
+        "offset": 0.0,
+        "scale": 1.0
+      },
+      "overtime_ratio": {
+        "offset": 0.0,
+        "scale": 0.3
+      }
+    }
+  },
+  "library_versions": {
+    "python": "3.13.14",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "joblib": "1.6.0"
+  },
+  "train_seconds": 0.015,
+  "trained_by": "CLI",
+  "feature_names": [
+    "salary_ratio",
+    "workload_index",
+    "kpi_score",
+    "tenure_months",
+    "satisfaction",
+    "missed_1on1_ratio",
+    "overtime_ratio"
+  ],
+  "rules_weights": {
+    "salary_ratio": 0.15,
+    "workload_index": 0.22,
+    "kpi_score": 0.1,
+    "tenure_months": 0.08,
+    "satisfaction": 0.25,
+    "missed_1on1_ratio": 0.1,
+    "overtime_ratio": 0.1
+  },
+  "rules_parameters": {
+    "salary_gap": {
+      "offset": 1.0,
+      "scale": 0.5
+    },
+    "workload": {
+      "offset": 0.6,
+      "scale": 0.8
+    },
+    "low_kpi": {
+      "offset": 70.0,
+      "scale": 50.0
+    },
+    "short_tenure": {
+      "offset": 18.0,
+      "scale": 18.0
+    },
+    "low_satisfaction": {
+      "offset": 0.6,
+      "scale": 0.6
+    },
+    "missed_1on1_ratio": {
+      "offset": 0.0,
+      "scale": 1.0
+    },
+    "overtime_ratio": {
+      "offset": 0.0,
+      "scale": 0.3
+    }
+  },
+  "model_sha256": "1ba4b8a60a200327b540e7ede00647dc7dc2f27a2b0e3b87719c13fc53a25863"
+}

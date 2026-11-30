@@ -19,6 +19,8 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
 
     Optional<Task> findByIdAndOrganizationId(UUID id, UUID organizationId);
 
+    List<Task> findByOrganizationIdAndIdIn(UUID organizationId, Collection<UUID> ids);
+
     /** Колонки доски: задачи проекта без фильтра по статусу, фильтры доски (FR-PRJ-5). */
     @Query("""
             select t from Task t

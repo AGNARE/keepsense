@@ -142,10 +142,8 @@ public class TaskService {
             actorIds.add(task.getAssigneeId());
         }
         Map<UUID, String> names = mapper.employeeNames(task.getOrganizationId(), actorIds);
-        Map<UUID, String> projectNames = Map.of();
-        if (projectService.canRead(task.getProjectId())) {
-            projectNames = Map.of(task.getProjectId(), projectService.requireProject(task.getProjectId()).getName());
-        }
+        Map<UUID, String> projectNames =
+                Map.of(task.getProjectId(), projectService.requireProject(task.getProjectId()).getName());
         List<TaskEventDto> events =
                 history.stream().map(event -> mapper.toEventDto(event, names)).toList();
         return new TaskDto.Detail(

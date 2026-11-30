@@ -1,0 +1,70 @@
+{
+  "algorithm": "GRADIENT_BOOSTING",
+  "version": "2026.11.30-1",
+  "trained_at": "2026-11-30T12:19:17Z",
+  "data_origin": "SYNTHETIC",
+  "feature_schema_version": 1,
+  "calibrated": true,
+  "metrics": {
+    "roc_auc": 0.66152479,
+    "pr_auc": 0.293651767,
+    "brier": 0.124616013,
+    "ece": 0.020792632,
+    "recall_at_top20": 0.378205128,
+    "confusion_matrix_0_5": {
+      "tn": 841,
+      "fp": 3,
+      "fn": 153,
+      "tp": 3
+    },
+    "n_test": 1000,
+    "positive_rate_test": 0.156,
+    "bayes_ceiling_roc_auc": 0.699928371
+  },
+  "n_train": 4000,
+  "n_test": 1000,
+  "positive_rate": 0.156,
+  "baselines": {
+    "salary_ratio": 1.004037,
+    "workload_index": 0.851593,
+    "kpi_score": 62.388438,
+    "tenure_months": 23.0,
+    "satisfaction": 0.561592,
+    "missed_1on1_ratio": 0.139263,
+    "overtime_ratio": 0.112819
+  },
+  "description_ru": "Градиентный бустинг (200 деревьев, lr=0.05, глубина 3) с калибровкой вероятностей.",
+  "seed": 42,
+  "n": 5000,
+  "source": "synthetic",
+  "data_hash": "4b557e02a48d02cc3a904fb24ccf08b6825b0e3d16342687c43ee74544d8a023",
+  "bayes_ceiling_roc_auc": 0.699928371,
+  "hyperparameters": {
+    "n_estimators": 200,
+    "learning_rate": 0.05,
+    "max_depth": 3,
+    "subsample": 0.8,
+    "random_state": 42,
+    "calibration_method": "isotonic",
+    "calibration_cv": 5
+  },
+  "library_versions": {
+    "python": "3.13.14",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "joblib": "1.6.0"
+  },
+  "train_seconds": 12.004,
+  "trained_by": "CLI",
+  "feature_names": [
+    "salary_ratio",
+    "workload_index",
+    "kpi_score",
+    "tenure_months",
+    "satisfaction",
+    "missed_1on1_ratio",
+    "overtime_ratio"
+  ],
+  "model_sha256": "9efab6a3a4db532c997833b3f66f31480c02a621817fe0fcb7d622344c20fa09"
+}

@@ -1,0 +1,7 @@
+{
+  "algorithm": "RANDOM_FOREST",
+  "version": "2026.11.30-2",
+  "updated_at": "2026-11-30T12:37:04Z",
+  "model_card": "model_card.json",
+  "model_sha256": "0d3e99494b5220f21cfb2b7c00415fc385ee27b12ff062a7d2e5a279172eccce"
+}

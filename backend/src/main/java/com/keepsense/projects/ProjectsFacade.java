@@ -49,5 +49,8 @@ public interface ProjectsFacade {
 
     Optional<TaskInfo> findTask(UUID organizationId, UUID taskId);
 
+    /** Задачи по идентификаторам (названия для записей часов) — одна выборка вместо N+1. */
+    List<TaskInfo> findTasks(UUID organizationId, java.util.Collection<UUID> taskIds);
+
     Optional<ProjectInfo> findProject(UUID organizationId, UUID projectId);
 }

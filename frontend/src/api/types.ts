@@ -1,4 +1,4 @@
-/** Типы API KeepSense. Форма соответствует контрактам раздела 8 ТЗ. */
+/** Типы API KeepSense. Форма соответствует контрактам раздела 8 ТЗ и DTO бэкенда. */
 
 export type Role = 'OWNER' | 'HR' | 'MANAGER' | 'EMPLOYEE'
 export type Scope = 'ALL' | 'TEAM' | 'SELF'
@@ -28,6 +28,25 @@ export interface ProblemDetail {
   errors?: { field: string; code: string; message: string }[]
 }
 
+/* ------------------------------- Организация ------------------------------ */
+
+export interface DepartmentDto {
+  id: string
+  name: string
+  parentId?: string | null
+}
+
+export interface OrgDto {
+  name: string
+  currency: string
+  timezone: string
+  workDaysMask: number
+  workHoursPerDay: number
+}
+
+export type EmployeeStatus = 'ACTIVE' | 'ON_LEAVE' | 'LEFT'
+export type Grade = 'JUNIOR' | 'MIDDLE' | 'SENIOR' | 'LEAD'
+
 export interface EmployeeDto {
   id: string
   fullName: string
@@ -35,13 +54,33 @@ export interface EmployeeDto {
   departmentId?: string
   departmentName?: string
   position?: string
-  grade: string
+  grade: Grade
   managerId?: string
   managerName?: string
   hireDate?: string
-  salary?: string
-  status: string
+  salary?: string | null
+  status: EmployeeStatus
   tenureMonths: number
+}
+
+export interface EmployeeListParams {
+  query?: string
+  departmentId?: string
+  grade?: string
+  status?: string
+  page?: number
+  size?: number
+  sort?: string
+}
+
+/* ---------------------------------- Риск --------------------------------- */
+
+export interface RiskFactor {
+  feature: string
+  value: number
+  baseline: number
+  contributionPp: number
+  direction: 'UP' | 'DOWN'
 }
 
 export interface RiskSnapshotView {
@@ -56,14 +95,6 @@ export interface RiskSnapshotView {
   features: Record<string, number>
   measured: Record<string, boolean>
   factors: RiskFactor[]
-}
-
-export interface RiskFactor {
-  feature: string
-  value: number
-  baseline: number
-  contributionPp: number
-  direction: 'UP' | 'DOWN'
 }
 
 export interface SignalSnapshotView {
@@ -83,6 +114,10 @@ export interface RecommendationView {
   computedAt: string
 }
 
+/* -------------------------------- Действия ------------------------------- */
+
+export type ActionStatus = 'PROPOSED' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'DONE'
+
 export interface HrActionDto {
   id: string
   employeeId: string
@@ -90,7 +125,7 @@ export interface HrActionDto {
   type: 'RETENTION_MEASURE' | 'BONUS'
   title: string
   description: string
-  status: 'PROPOSED' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'DONE'
+  status: ActionStatus
   rewardLevel?: 'S' | 'M' | 'L'
   amount?: string
   currency?: string
@@ -102,6 +137,8 @@ export interface HrActionDto {
   selfApproved?: boolean
   createdAt: string
 }
+
+/* -------------------------------- Очередь -------------------------------- */
 
 export interface QueueItem {
   kind: string
@@ -127,21 +164,15 @@ export interface HomeQueueResponse {
   kpis?: { label: string; value: string; hint?: string; tone?: string }[]
 }
 
-export interface TaskDto {
-  id: string
-  projectId: string
-  title: string
-  description?: string
-  assigneeId?: string
-  assigneeName?: string
-  priority: 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL'
-  estimateHours?: number
-  plannedStart?: string
-  dueDate?: string
-  status: 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'DONE'
-  reopenCount: number
-  archivedAt?: string
-  version: number
+/* -------------------------------- Проекты -------------------------------- */
+
+export type ProjectStatus = 'ACTIVE' | 'ARCHIVED'
+export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'DONE'
+export type TaskPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL'
+
+export interface ProjectMemberDto {
+  employeeId: string
+  fullName: string
 }
 
 export interface ProjectDto {
@@ -149,16 +180,211 @@ export interface ProjectDto {
   name: string
   description?: string
   ownerId?: string
-  status: 'ACTIVE' | 'ARCHIVED'
+  ownerName?: string
   plannedStart?: string
   plannedEnd?: string
+  status: ProjectStatus
+  members?: ProjectMemberDto[]
+  totalTasks?: number
+  openTasks?: number
+  createdAt?: string
+  updatedAt?: string
+  version?: number
+}
+
+export interface TaskDto {
+  id: string
+  projectId: string
+  projectName?: string
+  title: string
+  description?: string
+  assigneeId?: string
+  assigneeName?: string
+  priority: TaskPriority
+  estimateHours?: number
+  plannedStart?: string
+  dueDate?: string
+  status: TaskStatus
+  reopenCount: number
+  completedAt?: string
+  archivedAt?: string
+  overdue?: boolean
+  createdAt?: string
+  updatedAt?: string
+  version: number
+}
+
+export interface TaskEventDto {
+  id: string
+  type: string
+  fromValue?: string
+  toValue?: string
+  actorId?: string
+  actorName?: string
+  at: string
+}
+
+export interface TaskDetailResponse {
+  task: TaskDto
+  history: TaskEventDto[]
+}
+
+export interface BoardColumnDto {
+  status: TaskStatus
+  count: number
+  tasks: TaskDto[]
 }
 
 export interface BoardResponse {
   project: ProjectDto
-  columns: Record<string, TaskDto[]>
-  counts: Record<string, number>
+  columns: BoardColumnDto[]
+  total: number
 }
+
+export interface TimelineBarDto {
+  id: string
+  title: string
+  status: TaskStatus
+  priority: TaskPriority
+  plannedStart?: string
+  dueDate?: string
+  overdue: boolean
+}
+
+export interface TimelineGroupDto {
+  assigneeId?: string
+  assigneeName?: string
+  tasks: TimelineBarDto[]
+}
+
+export interface TimelineResponse {
+  project: ProjectDto
+  from?: string
+  to?: string
+  groups: TimelineGroupDto[]
+}
+
+export interface CreateProjectInput {
+  name: string
+  description?: string
+  ownerId?: string
+  memberIds?: string[]
+  plannedStart?: string
+  plannedEnd?: string
+}
+
+export interface CreateTaskInput {
+  title: string
+  description?: string
+  assigneeId?: string
+  priority?: TaskPriority
+  estimateHours?: number
+  plannedStart?: string
+  dueDate?: string
+}
+
+export interface UpdateTaskInput {
+  title?: string
+  description?: string
+  assigneeId?: string | null
+  priority?: TaskPriority
+  estimateHours?: number | null
+  plannedStart?: string | null
+  dueDate?: string | null
+  version?: number
+}
+
+/* --------------------------------- Часы ---------------------------------- */
+
+export type TimeEntrySource = 'MANUAL' | 'IMPORT' | 'TASK'
+export type AbsenceType = 'VACATION' | 'SICK' | 'OTHER'
+
+export interface TimeEntryDto {
+  id: string
+  employeeId: string
+  date: string
+  hours: number
+  source: TimeEntrySource
+  taskId?: string
+}
+
+export interface AbsenceDto {
+  id: string
+  employeeId: string
+  employeeName?: string
+  dateFrom: string
+  dateTo: string
+  type: AbsenceType
+}
+
+export interface UpsertTimeEntryInput {
+  employeeId?: string
+  date: string
+  hours: number
+  taskId?: string
+}
+
+export interface CreateAbsenceInput {
+  employeeId?: string
+  dateFrom: string
+  dateTo: string
+  type: AbsenceType
+}
+
+/* --------------------------------- Оценки -------------------------------- */
+
+export interface RatingDto {
+  employeeId: string
+  employeeName?: string
+  period: string
+  rating: number | null
+  comment?: string
+  updatedAt?: string
+}
+
+export interface RatingInput {
+  employeeId: string
+  rating: number | null
+  comment?: string
+}
+
+/* ----------------------------- Пользователи ------------------------------ */
+
+export type UserStatus = 'ACTIVE' | 'INVITED' | 'BLOCKED'
+
+export interface UserDto {
+  id: string
+  employeeId?: string
+  fullName: string
+  email: string
+  role: Role
+  status: UserStatus
+  lastLoginAt?: string | null
+}
+
+export interface InviteUserInput {
+  fullName: string
+  email: string
+  role: Role
+  managerId?: string
+  departmentId?: string
+  position?: string
+  grade?: Grade
+  salary?: number
+  hireDate?: string
+}
+
+export interface InviteUserResponse {
+  userId: string
+  employeeId: string
+  activationPath: string
+}
+
+export interface LinkResponse {
+  path: string
+}
+
+/* -------------------------------- Прочее --------------------------------- */
 
 export interface NotificationDto {
   id: string
@@ -168,23 +394,6 @@ export interface NotificationDto {
   link?: string
   createdAt: string
   readAt?: string
-}
-
-export interface TimeEntryDto {
-  id: string
-  employeeId: string
-  date: string
-  hours: number
-  source: string
-  taskId?: string
-}
-
-export interface AbsenceDto {
-  id: string
-  employeeId: string
-  dateFrom: string
-  dateTo: string
-  type: 'VACATION' | 'SICK' | 'OTHER'
 }
 
 export interface SurveyRoundDto {
