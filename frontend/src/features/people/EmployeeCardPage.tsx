@@ -4,6 +4,7 @@ import { ApiError } from '@/api/client'
 import { Can, useAuth } from '@/app/auth'
 import {
   useActions,
+  useDepartments,
   useEmployee,
   useEmployeeRecommendation,
   useEmployeeTasks,
@@ -57,6 +58,7 @@ export function EmployeeCardPage() {
   const { params, update } = useUrlState()
 
   const employee = useEmployee(id)
+  const departments = useDepartments()
   const signals = useSignals(has('risk.read') ? id : undefined)
   const risk = useRiskCard(has('risk.read') ? id : undefined)
   const recommendation = useEmployeeRecommendation(has('reco.read') ? id : undefined)
@@ -117,6 +119,11 @@ export function EmployeeCardPage() {
   const person = employee.data
   if (!person) return null
 
+  const departmentName =
+    (departments.data ?? []).find((item) => item.id === person.departmentId)?.name ??
+    person.departmentName ??
+    'Подразделение не указано'
+
   const level = risk.data ? meta(RISK_LEVELS, risk.data.level) : null
 
   return (
@@ -125,7 +132,7 @@ export function EmployeeCardPage() {
         title={person.fullName}
         subtitle={
           <span className="ks-row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            {person.position ?? 'Должность не указана'} · {person.departmentName ?? 'Подразделение не указано'}
+            {person.position ?? 'Должность не указана'} · {departmentName}
           </span>
         }
         crumbs={[{ label: 'Главная', to: '/' }, { label: 'Люди', to: '/people' }, { label: person.fullName }]}
@@ -160,7 +167,7 @@ export function EmployeeCardPage() {
             <Card title="Профиль">
               <dl className={styles.profile}>
                 <ProfileRow label="Почта" value={person.email ?? '—'} />
-                <ProfileRow label="Подразделение" value={person.departmentName ?? '—'} />
+                <ProfileRow label="Подразделение" value={departmentName} />
                 <ProfileRow label="Должность" value={person.position ?? '—'} />
                 <ProfileRow label="Грейд" value={meta(GRADES, person.grade).label} />
                 <ProfileRow
@@ -297,18 +304,30 @@ export function EmployeeCardPage() {
 
               <Card title="Что дальше">
                 <ul className={styles.nextSteps}>
-                  <li>
-                    <Link to={`/people/${person.id}?tab=signals`}>Посмотреть сигналы и покрытие</Link>
-                    <span className="ks-xs">7 признаков, объяснение и чего не хватает для оценки</span>
-                  </li>
-                  <li>
-                    <Link to={`/people/${person.id}?tab=tasks`}>Задачи сотрудника</Link>
-                    <span className="ks-xs">Нагрузка и сроки — источник признаков</span>
-                  </li>
-                  <li>
-                    <Link to={`/people/${person.id}?tab=oneonones`}>Встречи 1:1</Link>
-                    <span className="ks-xs">Пропущенные встречи влияют на оценку</span>
-                  </li>
+                  {canSignals ? (
+                    <li>
+                      <Link to={`/people/${person.id}?tab=signals`}>Посмотреть сигналы и покрытие</Link>
+                      <span className="ks-xs">7 признаков, объяснение и чего не хватает для оценки</span>
+                    </li>
+                  ) : null}
+                  {canTasks ? (
+                    <li>
+                      <Link to={`/people/${person.id}?tab=tasks`}>Задачи сотрудника</Link>
+                      <span className="ks-xs">Нагрузка и сроки — источник признаков</span>
+                    </li>
+                  ) : null}
+                  {canOneOnOnes ? (
+                    <li>
+                      <Link to={`/people/${person.id}?tab=oneonones`}>Встречи 1:1</Link>
+                      <span className="ks-xs">Пропущенные встречи влияют на оценку</span>
+                    </li>
+                  ) : null}
+                  {canActions ? (
+                    <li>
+                      <Link to={`/people/${person.id}?tab=actions`}>Действия по сотруднику</Link>
+                      <span className="ks-xs">Меры удержания и поощрения, их статус и результат</span>
+                    </li>
+                  ) : null}
                 </ul>
               </Card>
             </div>
@@ -531,8 +550,8 @@ function EmployeeRatingsTab({ employeeId }: { employeeId: string }) {
   const period = /^\d{4}-\d{2}$/.test(params.get('period') ?? '') ? (params.get('period') as string) : monthPeriod()
   const canRate = has('rating.write')
   const signals = useSignals(has('risk.read') ? employeeId : undefined)
-  const ratings = useRatings(period, employeeId, canRate)
-  const rating = ratings.data?.find((item) => item.employeeId === employeeId) ?? ratings.data?.[0]
+  const ratings = useRatings(period, canRate)
+  const rating = ratings.data?.find((item) => item.employeeId === employeeId)
 
   const kpi = signals.data?.features.kpi_score
   const kpiMeasured = signals.data?.measured.kpi_score ?? false

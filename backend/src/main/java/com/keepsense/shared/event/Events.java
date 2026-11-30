@@ -31,5 +31,5 @@ public final class Events {
 
     public record SettingsChanged(UUID organizationId) {}
 
-    public record RiskRecalculated(UUID organizationId, int employees) {}
+    public record RiskRecalculated(UUID organizationId, Set<UUID> employeeIds) {}
 }

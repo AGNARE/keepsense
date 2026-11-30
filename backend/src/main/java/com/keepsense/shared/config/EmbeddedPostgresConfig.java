@@ -31,7 +31,7 @@ public class EmbeddedPostgresConfig {
     public EmbeddedPostgres embeddedPostgres() {
         synchronized (LOCK) {
             if (instance == null) {
-                int port = PREFERRED_PORT;
+                int port = isPortFree(PREFERRED_PORT) ? PREFERRED_PORT : freePort();
                 try {
                     instance = EmbeddedPostgres.builder().setPort(port).start();
                 } catch (IOException | RuntimeException e) {
@@ -57,6 +57,16 @@ public class EmbeddedPostgresConfig {
             return EmbeddedPostgres.builder().setPort(port).start();
         } catch (IOException e) {
             throw new UncheckedIOException("Не удалось запустить встроенный PostgreSQL", e);
+        }
+    }
+
+    private boolean isPortFree(int port) {
+        try (ServerSocket socket = new ServerSocket()) {
+            socket.setReuseAddress(true);
+            socket.bind(new java.net.InetSocketAddress("127.0.0.1", port));
+            return true;
+        } catch (IOException e) {
+            return false;
         }
     }
 

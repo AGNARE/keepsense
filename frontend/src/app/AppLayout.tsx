@@ -229,11 +229,12 @@ export function AppLayout() {
 
 function visible(
   item: NavItem,
-  has: (permission: string) => boolean,
+  has: (permission: string, scope?: 'ALL' | 'TEAM' | 'SELF') => boolean,
   role?: string,
 ): boolean {
   if (item.roles && role && !item.roles.includes(role as never)) return false
   if (item.permission && !has(item.permission)) return false
+  if (item.permission && item.minScope && !has(item.permission, item.minScope)) return false
   if (item.anyOf && !item.anyOf.some((code) => has(code))) return false
   return true
 }

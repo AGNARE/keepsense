@@ -6,8 +6,8 @@ import { FEATURES, FEATURE_GUIDE, meta, plural } from '@/shared/enums'
 import { formatDateRu } from '@/shared/dates'
 import styles from './SignalTiles.module.css'
 
-export const FEATURE_ORDER = Object.keys(FEATURES)
-export const MIN_COVERAGE = 4
+const FEATURE_ORDER = Object.keys(FEATURES)
+const MIN_COVERAGE = 4
 
 /** Плитки семи признаков модели и покрытие данных (FR-RSK-6, ТЗ 5.1, UX-EM-2). */
 export function SignalTiles({ signal }: { signal: SignalSnapshotView }) {

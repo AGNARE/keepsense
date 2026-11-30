@@ -11,7 +11,6 @@ import com.keepsense.signals.domain.ManagerRating;
 import com.keepsense.signals.repo.KpiRecordRepository;
 import com.keepsense.signals.repo.ManagerRatingRepository;
 import com.keepsense.signals.service.formula.KpiFormula;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -176,8 +175,4 @@ public class KpiCalculator {
 
     /** Значение KPI для признака модели: по факту или 60 по умолчанию (5.1, п. 3). */
     public static final double DEFAULT_KPI_SCORE = 60.0;
-
-    static BigDecimal round(BigDecimal value) {
-        return value == null ? null : value.setScale(2, java.math.RoundingMode.HALF_UP);
-    }
 }

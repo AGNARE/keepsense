@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/app/auth'
 import { useDepartments, useEmployees } from '@/api/hooks'
@@ -49,16 +49,10 @@ export function PeoplePage() {
   const size = intParam(params, 'size', 25)
   const scope = params.get('scope') === 'team' ? 'team' : 'all'
 
-  const [search, setSearch] = useState(query)
-  useEffect(() => {
-    setSearch(query)
-  }, [query])
-  useEffect(() => {
-    const trimmed = search.trim()
-    if (trimmed === query.trim()) return
-    const timer = window.setTimeout(() => update({ query: trimmed || null }, { resetPage: true }), 350)
-    return () => window.clearTimeout(timer)
-  }, [search, query, update])
+  const commitQuery = useCallback(
+    (value: string) => update({ query: value || null }, { resetPage: true }),
+    [update],
+  )
 
   const request = useMemo<EmployeeListParams & Record<string, unknown>>(
     () => ({
@@ -131,15 +125,7 @@ export function PeoplePage() {
         <div className={styles.toolbar}>
           <div className={styles.searchBox}>
             <span aria-hidden>⌕</span>
-            <input
-              className="ks-input"
-              type="search"
-              value={search}
-              placeholder="Имя, должность или почта"
-              aria-label="Поиск сотрудников"
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
+            <SearchInput initial={query} onCommit={commitQuery} />          </div>
 
           <label className={styles.control}>
             <span className="ks-visually-hidden">Подразделение</span>
@@ -422,6 +408,45 @@ export function PeoplePage() {
         </p>
       ) : null}
     </div>
+  )
+}
+
+function SearchInput({ initial, onCommit }: { initial: string; onCommit: (value: string) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const timerRef = useRef<number | null>(null)
+  const commitRef = useRef(onCommit)
+
+  useEffect(() => {
+    commitRef.current = onCommit
+  }, [onCommit])
+
+  // Внешнее изменение URL (например, «назад») отражается в поле без потери фокуса.
+  useEffect(() => {
+    const input = inputRef.current
+    if (input && input.value.trim() !== initial.trim()) input.value = initial
+  }, [initial])
+
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    },
+    [],
+  )
+
+  return (
+    <input
+      ref={inputRef}
+      className="ks-input"
+      type="search"
+      defaultValue={initial}
+      placeholder="Имя, должность или почта"
+      aria-label="Поиск сотрудников"
+      onChange={(event) => {
+        const next = event.target.value
+        if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+        timerRef.current = window.setTimeout(() => commitRef.current(next.trim()), 350)
+      }}
+    />
   )
 }
 

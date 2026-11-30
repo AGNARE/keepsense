@@ -11,3 +11,6 @@ ALTER TABLE kpi_record ADD COLUMN IF NOT EXISTS updated_at timestamptz;
 ALTER TABLE kpi_record ADD COLUMN IF NOT EXISTS version bigint NOT NULL DEFAULT 0;
 
 ALTER TABLE signal_snapshot ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+
+-- task_event: V1 добавила только updated_at/version, а истории задачи нужен created_at (BaseEntity).
+ALTER TABLE task_event ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();

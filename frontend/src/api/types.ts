@@ -103,6 +103,7 @@ export interface SignalSnapshotView {
   features: Record<string, number>
   measured: Record<string, boolean>
   coverage: number
+  featureSchemaVersion?: number
 }
 
 export interface RecommendationView {
@@ -302,10 +303,15 @@ export type AbsenceType = 'VACATION' | 'SICK' | 'OTHER'
 export interface TimeEntryDto {
   id: string
   employeeId: string
+  employeeName?: string
   date: string
   hours: number
   source: TimeEntrySource
   taskId?: string
+  taskTitle?: string
+  createdAt?: string
+  updatedAt?: string
+  version?: number
 }
 
 export interface AbsenceDto {
@@ -315,13 +321,31 @@ export interface AbsenceDto {
   dateFrom: string
   dateTo: string
   type: AbsenceType
+  createdAt?: string
+  updatedAt?: string
+  version?: number
 }
 
-export interface UpsertTimeEntryInput {
+export interface CreateTimeEntryInput {
   employeeId?: string
   date: string
   hours: number
   taskId?: string
+  source?: TimeEntrySource
+}
+
+export interface UpdateTimeEntryInput {
+  hours: number
+  taskId?: string
+  source?: TimeEntrySource
+}
+
+/** Сохранение часов: существующая запись обновляется, новая создаётся (FR-SIG-1). */
+export interface SaveTimeEntryInput {
+  entryId?: string
+  employeeId?: string
+  date: string
+  hours: number
 }
 
 export interface CreateAbsenceInput {
@@ -346,6 +370,11 @@ export interface RatingInput {
   employeeId: string
   rating: number | null
   comment?: string
+}
+
+export interface SaveRatingsInput {
+  period: string
+  items: RatingInput[]
 }
 
 /* ----------------------------- Пользователи ------------------------------ */

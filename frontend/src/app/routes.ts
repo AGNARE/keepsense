@@ -1,4 +1,4 @@
-import type { Role } from '@/api/types'
+import type { Role, Scope } from '@/api/types'
 
 /** Пункт меню. Показывается только при наличии permission (UX-3): никаких мёртвых ссылок на 403. */
 export interface NavItem {
@@ -7,6 +7,8 @@ export interface NavItem {
   icon: string
   permission?: string
   anyOf?: string[]
+  /** Минимальная область видимости права: сотрудник со scope SELF не видит пункт «Люди». */
+  minScope?: Scope
   roles?: Role[]
   end?: boolean
 }
@@ -26,7 +28,7 @@ export const NAV: NavSection[] = [
     id: 'people',
     title: 'Люди',
     items: [
-      { to: '/people', label: 'Люди', icon: '☰', permission: 'employee.read' },
+      { to: '/people', label: 'Люди', icon: '☰', permission: 'employee.read', minScope: 'TEAM' },
       { to: '/risk', label: 'Радар рисков', icon: '◉', permission: 'risk.read' },
       { to: '/actions', label: 'Действия', icon: '✓', permission: 'action.read' },
       { to: '/one-on-ones', label: 'Встречи 1:1', icon: '⇄', permission: 'oneonone.read' },
@@ -56,7 +58,7 @@ export const NAV: NavSection[] = [
     title: 'Система',
     items: [
       {
-        to: '/system/settings',
+        to: '/system',
         label: 'Система',
         icon: '⚙',
         anyOf: ['org.settings.manage', 'user.manage', 'audit.read', 'import.run', 'budget.read'],

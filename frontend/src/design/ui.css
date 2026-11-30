@@ -51,6 +51,20 @@
   background: var(--surface-3);
   color: var(--ink);
 }
+.ks-btn--outline[disabled],
+.ks-btn--ghost[disabled] {
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  border-color: var(--line);
+  cursor: not-allowed;
+  transform: none;
+}
+.ks-btn--outline[disabled]:hover,
+.ks-btn--ghost[disabled]:hover {
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  border-color: var(--line);
+}
 .ks-btn--danger {
   background: var(--danger-soft);
   color: var(--danger);

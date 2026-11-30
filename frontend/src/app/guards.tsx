@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import type { ReactNode } from 'react'
 import { useAuth } from './auth'
 import { Skeleton } from '@/design/ui'
 
@@ -33,8 +34,21 @@ export function RequirePermission({ permission, anyOf }: { permission?: string; 
   return <Outlet />
 }
 
-export function ForbiddenPage() {
-  return (
+/** Проверка права для вложенного элемента (когда маршрут уже внутри общего layout). */
+export function RequirePermissionChild({
+  permission,
+  children,
+}: {
+  permission: string
+  children: ReactNode
+}) {
+  const { has, loading } = useAuth()
+  if (loading) return <FullPageLoader />
+  if (!has(permission)) return <ForbiddenPage />
+  return <>{children}</>
+}
+
+export function ForbiddenPage() {  return (
     <div className="ks-card" style={{ maxWidth: 560, margin: '48px auto', padding: 28, textAlign: 'center' }}>
       <div style={{ fontSize: 34, marginBottom: 8 }} aria-hidden>
         ⛔

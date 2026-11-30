@@ -40,6 +40,8 @@ spring:
   mvc:
     problemdetails:
       enabled: false
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
 
 server:
   port: ${SERVER_PORT:8080}

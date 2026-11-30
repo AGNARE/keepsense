@@ -33,6 +33,10 @@
     <commons-csv.version>1.14.1</commons-csv.version>
     <bouncycastle.version>1.81</bouncycastle.version>
     <jacoco.minimum>0.75</jacoco.minimum>
+    <!-- Значение по умолчанию для late-replacement @{argLine}: без него прямой вызов
+         `failsafe:integration-test` (без фазы initialize) падает, потому что jacoco:prepare-agent
+         ещё не установил свойство. prepare-agent переопределяет это значение при обычном `verify`. -->
+    <argLine></argLine>
   </properties>
 
   <dependencies>

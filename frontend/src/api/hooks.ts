@@ -7,6 +7,7 @@ import type {
   CreateAbsenceInput,
   CreateProjectInput,
   CreateTaskInput,
+  CreateTimeEntryInput,
   DepartmentDto,
   EmployeeDto,
   EmployeeListParams,
@@ -24,10 +25,11 @@ import type {
   PageResponse,
   ProjectDto,
   RatingDto,
-  RatingInput,
   RecommendationView,
   RiskSnapshotView,
   Role,
+  SaveRatingsInput,
+  SaveTimeEntryInput,
   SignalSnapshotView,
   SurveyRoundDto,
   TaskDetailResponse,
@@ -36,7 +38,7 @@ import type {
   TimeEntryDto,
   TimelineResponse,
   UpdateTaskInput,
-  UpsertTimeEntryInput,
+  UpdateTimeEntryInput,
   UserDto,
 } from '@/api/types'
 
@@ -91,10 +93,11 @@ function toQuery(params: QueryParams): string {
 
 /* ------------------------------ Сотрудники ------------------------------ */
 
-export function useEmployees(params: EmployeeListParams = {}) {
+export function useEmployees(params: EmployeeListParams = {}, enabled = true) {
   return useQuery({
     queryKey: keys.employees({ ...params }),
     queryFn: () => request<PageResponse<EmployeeDto>>(`/employees${toQuery({ ...params })}`),
+    enabled,
     placeholderData: (previous) => previous,
   })
 }
@@ -314,6 +317,18 @@ export function useUpdateTask(taskId: string) {
   })
 }
 
+export function useArchiveTask(taskId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => request<TaskDto>(`/tasks/${taskId}/archive`, { method: 'POST' }),
+    onSuccess: (task) => {
+      queryClient.invalidateQueries({ queryKey: keys.task(taskId) })
+      queryClient.invalidateQueries({ queryKey: ['projects', task.projectId] })
+      queryClient.invalidateQueries({ queryKey: ['me', 'tasks'] })
+    },
+  })
+}
+
 /** Перенос задачи между колонками: оптимистично, с откатом при ошибке сервера (FR-PRJ-5). */
 export function useMoveTask(projectId: string) {
   const queryClient = useQueryClient()
@@ -384,16 +399,29 @@ export function useChangeTaskStatus() {
 export function useTimeEntries(params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.timeEntries(params),
-    queryFn: () => request<TimeEntryDto[]>(`/time-entries${toQuery(params)}`),
+    queryFn: () => request<PageResponse<TimeEntryDto>>(`/time-entries${toQuery(params)}`),
     enabled: Boolean(params.employeeId && params.from && params.to),
+    placeholderData: (previous) => previous,
   })
 }
 
-export function useUpsertTimeEntry() {
+/** Одна запись часов на дату и задачу: существующая обновляется, иначе создаётся. */
+export function useSaveTimeEntry() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: UpsertTimeEntryInput) =>
-      request<TimeEntryDto>('/time-entries', { method: 'PUT', body }),
+    mutationFn: (input: SaveTimeEntryInput) => {
+      if (input.entryId) {
+        const body: UpdateTimeEntryInput = { hours: input.hours }
+        return request<TimeEntryDto>(`/time-entries/${input.entryId}`, { method: 'PUT', body })
+      }
+      const body: CreateTimeEntryInput = {
+        employeeId: input.employeeId,
+        date: input.date,
+        hours: input.hours,
+        source: 'MANUAL',
+      }
+      return request<TimeEntryDto>('/time-entries', { method: 'POST', body })
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['time-entries'] }),
   })
 }
@@ -401,8 +429,9 @@ export function useUpsertTimeEntry() {
 export function useAbsences(params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.absences(params),
-    queryFn: () => request<AbsenceDto[]>(`/absences${toQuery(params)}`),
+    queryFn: () => request<PageResponse<AbsenceDto>>(`/absences${toQuery(params)}`),
     enabled: Boolean(params.employeeId),
+    placeholderData: (previous) => previous,
   })
 }
 
@@ -424,23 +453,20 @@ export function useDeleteAbsence() {
 
 /* -------------------------------- Оценки -------------------------------- */
 
-export function useRatings(period: string, employeeId: string | undefined, enabled: boolean) {
+export function useRatings(period: string, enabled: boolean) {
   return useQuery({
-    queryKey: [...keys.ratings(period), employeeId ?? 'team'] as const,
-    queryFn: () =>
-      request<RatingDto[]>(
-        `/ratings${toQuery({ period, ...(employeeId ? { employeeId } : {}) })}`,
-      ),
+    queryKey: keys.ratings(period),
+    queryFn: () => request<RatingDto[]>(`/ratings${toQuery({ period })}`),
     enabled,
     retry: false,
   })
 }
 
-export function useSaveRatings(period: string) {
+export function useSaveRatings() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (ratings: RatingInput[]) =>
-      request<RatingDto[]>(`/ratings${toQuery({ period })}`, { method: 'PUT', body: { ratings } }),
+    mutationFn: (input: SaveRatingsInput) =>
+      request<RatingDto[]>('/ratings', { method: 'PUT', body: input }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ratings'] })
       queryClient.invalidateQueries({ queryKey: ['employees'] })
@@ -488,6 +514,15 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: (userId: string) =>
       request<LinkResponse>(`/users/${userId}/reset-password`, { method: 'POST' }),
+  })
+}
+
+/* -------------------------------- Профиль ------------------------------- */
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (body: { currentPassword: string; newPassword: string }) =>
+      request<void>('/auth/password/change', { method: 'POST', body }),
   })
 }
 

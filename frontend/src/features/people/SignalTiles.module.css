@@ -19,9 +19,12 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-muted);
+  line-height: 1.3;
+  min-height: 31px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .tileValue {
@@ -55,7 +58,7 @@
 }
 
 .gapCard {
-  border-color: rgb(154 90 15 / 25%);
+  border-color: var(--warn);
 }
 
 .checklist {

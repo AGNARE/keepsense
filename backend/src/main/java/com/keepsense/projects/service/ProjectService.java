@@ -225,12 +225,8 @@ public class ProjectService {
         List<BoardDto.Column> columns = byStatus.entrySet().stream()
                 .map(entry -> new BoardDto.Column(entry.getKey(), entry.getValue().size(), entry.getValue()))
                 .toList();
-        ProjectDto projectDto = mapper.toProjectDto(
-                project,
-                memberNames(project),
-                dtos.size(),
-                (int) dtos.stream().filter(dto -> !TaskStatus.DONE.name().equals(dto.status())).count());
-        return new BoardDto(projectDto, columns, dtos.size());
+        // Карточка проекта показывает полные счётчики, а total доски — после фильтров (FR-PRJ-5).
+        return new BoardDto(toProjectDto(project), columns, dtos.size());
     }
 
     /** План-график: полосы по planned_start–due_date, группировка по исполнителю (FR-PRJ-6). */
@@ -274,7 +270,7 @@ public class ProjectService {
                 .filter(Objects::nonNull)
                 .max(Comparator.naturalOrder())
                 .orElse(null);
-        return new TimelineDto(mapper.toProjectDto(project, memberNames(project), tasks.size(), 0), from, to, result);
+        return new TimelineDto(toProjectDto(project), from, to, result);
     }
 
     // ------------------------------------------------------------------

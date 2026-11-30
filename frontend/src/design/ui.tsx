@@ -537,25 +537,39 @@ export function useConfirm() {
     description?: string
     confirmLabel?: string
     onConfirm?: () => void
+    onCancel?: () => void
     danger?: boolean
   }>({ open: false, title: '' })
 
   const confirm = useCallback(
-    (options: { title: string; description?: string; confirmLabel?: string; onConfirm: () => void; danger?: boolean }) => {
+    (options: {
+      title: string
+      description?: string
+      confirmLabel?: string
+      onConfirm: () => void
+      onCancel?: () => void
+      danger?: boolean
+    }) => {
       setState({ open: true, ...options })
     },
     [],
   )
 
+  const cancelHandler = state.onCancel
+  const close = useCallback(() => {
+    cancelHandler?.()
+    setState((current) => ({ ...current, open: false }))
+  }, [cancelHandler])
+
   const node = (
     <Modal
       open={state.open}
-      onClose={() => setState((current) => ({ ...current, open: false }))}
+      onClose={close}
       title={state.title}
       description={state.description}
       footer={
         <>
-          <Button variant="outline" onClick={() => setState((current) => ({ ...current, open: false }))}>
+          <Button variant="outline" onClick={close}>
             Отмена
           </Button>
           <Button

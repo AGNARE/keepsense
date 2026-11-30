@@ -1,0 +1,47 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.profile {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 2px 20px;
+  margin: 0;
+}
+
+.profile > div {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.profile > div:last-child {
+  border-bottom: none;
+}
+
+.profile dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 2px;
+}
+
+.profile dd {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.passwordCard {
+  grid-column: span 1;
+}
