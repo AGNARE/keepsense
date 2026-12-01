@@ -60,4 +60,7 @@ public interface SignalsFacade {
     CoverageSummary coverage(UUID organizationId, Collection<UUID> employeeIds);
 
     List<UUID> employeesNeedingRating(UUID organizationId, UUID managerEmployeeId, YearMonth period);
+
+    /** Сумма часов сотрудника за день — блок «Часы за сегодня» (FR-HOME-1). */
+    java.math.BigDecimal hoursOn(UUID organizationId, UUID employeeId, LocalDate date);
 }

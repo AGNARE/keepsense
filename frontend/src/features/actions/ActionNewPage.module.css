@@ -33,6 +33,10 @@
   margin-bottom: 2px;
 }
 
+.fieldset > :global(.ks-segmented) {
+  align-self: flex-start;
+}
+
 .row2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));

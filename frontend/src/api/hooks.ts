@@ -33,7 +33,6 @@ import type {
   RatingDto,
   RecommendationView,
   RiskCardResponse,
-  RiskCostResponse,
   RiskRadarResponse,
   RiskView,
   Role,
@@ -64,7 +63,6 @@ export const keys = {
   org: ['org'] as const,
   risk: (params: Record<string, unknown>) => ['risk', params] as const,
   riskCard: (id: string) => ['risk', id] as const,
-  riskCost: ['risk', 'cost'] as const,
   riskSimulation: (id: string, features: Record<string, number>) => ['risk', 'simulate', id, features] as const,
   recommendations: ['recommendations'] as const,
   actions: (params: Record<string, unknown>) => ['actions', params] as const,
@@ -202,16 +200,7 @@ export function useRiskCard(employeeId: string | undefined) {
   })
 }
 
-/** Стоимость под риском (5.11): запрашивается только при `salary.read`. */
-export function useRiskCost(enabled = true) {
-  return useQuery({
-    queryKey: keys.riskCost,
-    queryFn: () => request<RiskCostResponse>('/risk/cost'),
-    enabled,
-    retry: false,
-    staleTime: 60_000,
-  })
-}
+/** Стоимость под риском (5.11) приходит в `totals.costUnderRisk` радара — отдельный запрос не нужен. */
 
 /**
  * «Что если» (FR-RSK-9): расчёт на сервере. `signal` из TanStack Query отменяет предыдущий запрос,
@@ -694,10 +683,18 @@ export function useQueue() {
 
 /* ---------------------------- Уведомления ------------------------------- */
 
+/**
+ * Уведомления. Бэкенд отдаёт конверт `{items, unreadCount}` (M5), но ранние сборки отдавали массив —
+ * нормализуем оба варианта, чтобы клиент не падал на расхождении контракта.
+ */
 export function useNotifications() {
   return useQuery({
     queryKey: keys.notifications,
-    queryFn: () => request<NotificationDto[]>('/notifications'),
+    queryFn: async () => {
+      const payload = await request<NotificationDto[] | { items?: NotificationDto[] }>('/notifications')
+      if (Array.isArray(payload)) return payload
+      return payload?.items ?? []
+    },
     refetchInterval: 60_000,
   })
 }

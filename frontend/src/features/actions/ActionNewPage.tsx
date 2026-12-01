@@ -150,6 +150,28 @@ export function ActionNewPage() {
     return () => window.removeEventListener('beforeunload', handler)
   }, [dirty])
 
+  // Переход по внутренней ссылке (меню, крошки) тоже не должен молча терять черновик.
+  useEffect(() => {
+    if (!dirty) return
+    const onClick = (event: MouseEvent) => {
+      const anchor = (event.target as HTMLElement | null)?.closest('a[href]')
+      if (!anchor) return
+      const href = anchor.getAttribute('href') ?? ''
+      if (!href.startsWith('/') || href.startsWith('/actions/new')) return
+      event.preventDefault()
+      event.stopPropagation()
+      confirm.confirm({
+        title: 'Выйти без сохранения?',
+        description: 'Черновик предложения не сохраняется. Данные формы будут потеряны.',
+        confirmLabel: 'Выйти без сохранения',
+        danger: true,
+        onConfirm: () => navigate(href),
+      })
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [dirty, confirm, navigate])
+
   const submit = handleSubmit(async (values) => {
     setSubmitError(null)
     setForceError(null)

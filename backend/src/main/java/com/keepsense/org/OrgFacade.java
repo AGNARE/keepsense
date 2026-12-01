@@ -16,7 +16,13 @@ import java.util.UUID;
 public interface OrgFacade {
 
     record OrgInfo(
-            UUID id, String name, String currency, String timezone, short workDaysMask, BigDecimal workHoursPerDay) {}
+            UUID id,
+            String name,
+            String currency,
+            String timezone,
+            short workDaysMask,
+            BigDecimal workHoursPerDay,
+            java.time.Instant createdAt) {}
 
     record EmployeeInfo(
             UUID id,

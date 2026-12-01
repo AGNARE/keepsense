@@ -8,6 +8,7 @@ import com.keepsense.identity.repo.UserRepository;
 import com.keepsense.org.OrgFacade;
 import com.keepsense.shared.error.ApiErrorCode;
 import com.keepsense.shared.error.ApiException;
+import com.keepsense.shared.event.Events;
 import com.keepsense.shared.security.AuthPrincipal;
 import com.keepsense.shared.security.Role;
 import java.time.Instant;
@@ -26,13 +27,19 @@ public class UserAdminService {
     private final OrgFacade orgFacade;
     private final AuthService authService;
     private final AuditFacade auditFacade;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     public UserAdminService(
-            UserRepository userRepository, OrgFacade orgFacade, AuthService authService, AuditFacade auditFacade) {
+            UserRepository userRepository,
+            OrgFacade orgFacade,
+            AuthService authService,
+            AuditFacade auditFacade,
+            org.springframework.context.ApplicationEventPublisher events) {
         this.userRepository = userRepository;
         this.orgFacade = orgFacade;
         this.authService = authService;
         this.auditFacade = auditFacade;
+        this.events = events;
     }
 
     public record InviteCommand(
@@ -97,7 +104,9 @@ public class UserAdminService {
                 "user",
                 user.getId().toString(),
                 Map.of("role", command.role().name(), "email", email));
-        return new InviteResult(user.getId(), employee.id(), "/app/activate/" + token);
+        String activationPath = "/app/activate/" + token;
+        events.publishEvent(new Events.UserInvited(organizationId, user.getId(), employee.id(), activationPath));
+        return new InviteResult(user.getId(), employee.id(), activationPath);
     }
 
     @Transactional(readOnly = true)

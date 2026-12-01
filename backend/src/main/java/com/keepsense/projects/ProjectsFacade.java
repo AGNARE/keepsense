@@ -53,4 +53,7 @@ public interface ProjectsFacade {
     List<TaskInfo> findTasks(UUID organizationId, java.util.Collection<UUID> taskIds);
 
     Optional<ProjectInfo> findProject(UUID organizationId, UUID projectId);
+
+    /** Открытые задачи набора сотрудников — блок «Мои задачи» у руководителя (FR-HOME-1). */
+    List<TaskInfo> openTasksFor(UUID organizationId, java.util.Collection<UUID> employeeIds);
 }

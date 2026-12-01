@@ -31,6 +31,7 @@ import {
   SEGMENTS,
   TRIGGERS,
   formatDate,
+  labelOf,
   meta,
   number,
   signedPp,
@@ -243,7 +244,7 @@ export function RiskPanel({ employeeId }: { employeeId: string }) {
             aria-label={`История балла риска: ${points.length} точек, от ${points[0]?.score} до ${points[points.length - 1]?.score} из 100`}
           >
             <ResponsiveContainer width="100%" height={190}>
-              <LineChart data={points} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+              <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="label"
@@ -254,7 +255,7 @@ export function RiskPanel({ employeeId }: { employeeId: string }) {
                 />
                 <YAxis
                   domain={[0, 100]}
-                  width={38}
+                  width={44}
                   tick={{ fontSize: 11, fill: 'var(--ink-soft)' }}
                   tickLine={false}
                   axisLine={false}
@@ -417,7 +418,7 @@ function FactorGroup({
         <ul className={styles.factorList}>
           {items.map((factor) => (
             <li key={`${factor.feature}-${factor.direction}`} className={styles.factorItem}>
-              <span className={styles.factorName}>{FEATURES[factor.feature]?.label ?? 'Признак модели'}</span>
+              <span className={styles.factorName}>{labelOf(FEATURES, factor.feature, 'Признак модели')}</span>
               <span className="ks-xs ks-nums">
                 {formatFeatureValue(factor.feature, factor.value)} · база {formatFeatureValue(factor.feature, factor.baseline)}
               </span>
@@ -461,7 +462,7 @@ function GapsCard({ snapshot, coverage }: { snapshot: RiskView; coverage: number
                 ○
               </span>
               <span className="ks-col" style={{ gap: 1, flex: 1, minWidth: 0 }}>
-                <span style={{ fontWeight: 600 }}>{FEATURES[feature]?.label ?? 'Признак модели'}</span>
+                <span style={{ fontWeight: 600 }}>{labelOf(FEATURES, feature, 'Признак модели')}</span>
                 <span className="ks-xs">
                   {guide?.hint ?? 'Признак модели'} · источник: {guide?.source ?? 'данные организации'}
                 </span>

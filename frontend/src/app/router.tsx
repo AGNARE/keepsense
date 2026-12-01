@@ -18,6 +18,12 @@ import { RatingsPage } from '@/features/ratings/RatingsPage'
 import { UsersPage } from '@/features/users/UsersPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { ActionNewPage } from '@/features/actions/ActionNewPage'
+import { ActionsPage } from '@/features/actions/ActionsPage'
+import { ActionDetailPage } from '@/features/actions/ActionDetailPage'
+import { RiskRadarPage } from '@/features/risk/RiskRadarPage'
+import { RiskSimulatePage } from '@/features/risk/RiskSimulatePage'
+import { BudgetPage } from '@/features/budget/BudgetPage'
+import { OutcomesPage } from '@/features/outcomes/OutcomesPage'
 import { SystemLayout, SystemIndex } from '@/features/system/SystemLayout'
 import { Button, PageHeader } from '@/design/ui'
 
@@ -53,13 +59,13 @@ export function AppRoutes() {
           </Route>
 
           <Route element={<RequirePermission permission="risk.read" />}>
-            <Route path="risk" element={<ComingSoon title="Радар рисков" stage="M3" />} />
-            <Route path="risk/simulate" element={<ComingSoon title="Что если" stage="M3" />} />
+            <Route path="risk" element={<RiskRadarPage />} />
+            <Route path="risk/simulate" element={<RiskSimulatePage />} />
           </Route>
 
           <Route element={<RequirePermission permission="action.read" />}>
-            <Route path="actions" element={<ComingSoon title="Действия" stage="M4" />} />
-            <Route path="actions/:id" element={<ComingSoon title="Карточка действия" stage="M4" />} />
+            <Route path="actions" element={<ActionsPage />} />
+            <Route path="actions/:id" element={<ActionDetailPage />} />
           </Route>
 
           <Route element={<RequirePermission permission="action.propose" />}>
@@ -97,7 +103,7 @@ export function AppRoutes() {
 
           <Route element={<RequirePermission permission="metrics.read" />}>
             <Route path="metrics" element={<ComingSoon title="Метрики" stage="M5" />} />
-            <Route path="metrics/outcomes" element={<ComingSoon title="Результаты мер" stage="M4" />} />
+            <Route path="metrics/outcomes" element={<OutcomesPage />} />
           </Route>
 
           <Route
@@ -111,7 +117,14 @@ export function AppRoutes() {
               <Route index element={<SystemIndex />} />
               <Route path="settings" element={<ComingSoon title="Настройки" stage="M6" />} />
               <Route path="model" element={<ComingSoon title="Модель" stage="M3" />} />
-              <Route path="budget" element={<ComingSoon title="Бюджет" stage="M4" />} />
+              <Route
+                path="budget"
+                element={
+                  <RequirePermissionChild permission="budget.read">
+                    <BudgetPage />
+                  </RequirePermissionChild>
+                }
+              />
               <Route
                 path="users"
                 element={

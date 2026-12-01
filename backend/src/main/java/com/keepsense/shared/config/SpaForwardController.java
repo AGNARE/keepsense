@@ -9,6 +9,7 @@ public class SpaForwardController {
 
     @GetMapping({
         "/app",
+        "/app/",
         "/app/{p1:[^.]*}",
         "/app/{p1:[^.]*}/{p2:[^.]*}",
         "/app/{p1:[^.]*}/{p2:[^.]*}/{p3:[^.]*}",

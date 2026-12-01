@@ -103,7 +103,7 @@ public class ActionSlaWatcher {
                 approver.ifPresent(userId -> notifyUser(
                         organizationId,
                         userId,
-                        "ACTION_SLA_REMINDER",
+                        "ACTION_TO_APPROVE",
                         "Напоминание: действие ждёт согласования",
                         action.getTitle() + " — без решения уже " + age.toHours() + " ч",
                         "/actions/" + action.getId()));
@@ -221,6 +221,6 @@ public class ActionSlaWatcher {
 
     /** Список типов, которые наблюдатель отправляет: используется тестами и документацией. */
     public List<String> notificationTypes() {
-        return List.of("ACTION_SLA_REMINDER", "ACTION_SLA_ESCALATION", "ACTION_OVERDUE");
+        return List.of("ACTION_TO_APPROVE", "ACTION_SLA_ESCALATION", "ACTION_OVERDUE");
     }
 }

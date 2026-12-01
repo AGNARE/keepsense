@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '@/api/client'
 import { useAuth } from '@/app/auth'
@@ -18,7 +18,7 @@ import {
   Trend,
   useDebounced,
 } from '@/design/ui'
-import { FEATURES, FEATURE_GUIDE, RISK_LEVELS, number, signedPp } from '@/shared/enums'
+import { FEATURES, FEATURE_GUIDE, RISK_LEVELS, labelOf, number, signedPp } from '@/shared/enums'
 import { errorText } from '@/shared/errors'
 import { useUrlState } from '@/shared/url'
 import styles from './RiskSimulatePage.module.css'
@@ -71,18 +71,23 @@ export function RiskSimulatePage() {
   const employees = useEmployees({ size: 100, status: 'ACTIVE' }, !employeeId)
 
   const [values, setValues] = useState<Record<string, number> | null>(null)
-  const initialRef = useRef<Record<string, number> | null>(null)
+  const [initial, setInitial] = useState<Record<string, number> | null>(null)
 
   useEffect(() => {
     const snapshot = risk.data?.snapshot
     if (!snapshot || values) return
     const next = initialValues(snapshot)
-    initialRef.current = next
+    setInitial(next)
     setValues(next)
   }, [risk.data, values])
 
   const debounced = useDebounced(values, 300)
-  const simulation = useRiskSimulation(employeeId || undefined, debounced, Boolean(values))
+  const changed = useMemo(() => {
+    if (!values || !initial) return false
+    return SLIDERS.some((slider) => Math.abs((values[slider.key] ?? 0) - (initial[slider.key] ?? 0)) > 1e-9)
+  }, [values, initial])
+  // Запрос уходит только при реальном изменении: стартовое состояние — это текущий балл, его не пересчитываем.
+  const simulation = useRiskSimulation(employeeId || undefined, debounced, Boolean(values) && changed)
 
   const snapshot = risk.data?.snapshot
   const current = snapshot?.score ?? null
@@ -229,9 +234,9 @@ export function RiskSimulatePage() {
               variant="ghost"
               size="sm"
               onClick={() => {
-                if (initialRef.current) setValues(initialRef.current)
+                if (initial) setValues(initial)
               }}
-              disabled={!initialRef.current}
+              disabled={!initial}
             >
               Сбросить
             </Button>
@@ -245,7 +250,7 @@ export function RiskSimulatePage() {
                 <div key={slider.key} className={styles.sliderRow}>
                   <div className={styles.sliderHead}>
                     <label className={styles.sliderLabel} htmlFor={`sim-${slider.key}`}>
-                      {FEATURES[slider.key]?.label ?? 'Признак модели'}
+                      {labelOf(FEATURES, slider.key, 'Признак модели')}
                     </label>
                     <span className="ks-nums ks-sm" aria-hidden>
                       {slider.format(value)}
@@ -325,6 +330,13 @@ export function RiskSimulatePage() {
                   попасть в другой уровень после смены порогов.
                 </p>
 
+                {!changed ? (
+                  <p className="ks-xs">
+                    Признаки пока не изменены — показан текущий балл. Сдвиньте ползунок, чтобы увидеть, куда движется
+                    оценка.
+                  </p>
+                ) : null}
+
                 {simulation.data?.factors?.length ? (
                   <div className="ks-col" style={{ gap: 6 }}>
                     <span className="ks-micro">Что влияет сильнее всего</span>
@@ -356,7 +368,7 @@ export function RiskSimulatePage() {
 function FactorRow({ factor }: { factor: RiskFactor }) {
   return (
     <li className={styles.factorItem}>
-      <span className={styles.factorName}>{FEATURES[factor.feature]?.label ?? 'Признак модели'}</span>
+      <span className={styles.factorName}>{labelOf(FEATURES, factor.feature, 'Признак модели')}</span>
       <span className={`ks-xs ${styles.factorValue}`}>{signedPp(factor.contributionPp)}</span>
     </li>
   )

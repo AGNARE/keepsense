@@ -280,6 +280,16 @@ export function meta(dictionary: Record<string, Meta>, code: string | null | und
   return dictionary[code] ?? { label: code, tone: 'neutral' }
 }
 
+/** Человеческая подпись по коду; неизвестный код не показывается (UX-8). */
+export function labelOf(
+  dictionary: Record<string, Meta>,
+  code: string | null | undefined,
+  fallback = '—',
+): string {
+  if (!code) return fallback
+  return dictionary[code]?.label ?? fallback
+}
+
 export function money(amount: string | number | null | undefined, currency = 'KGS'): string {
   if (amount === null || amount === undefined || amount === '') return '—'
   const numeric = typeof amount === 'number' ? amount : Number(amount)

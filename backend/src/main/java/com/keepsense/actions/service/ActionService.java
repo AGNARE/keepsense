@@ -95,6 +95,7 @@ public class ActionService {
     private final ApplicationEventPublisher publisher;
     private final ObjectMapper objectMapper;
     private final ObjectProvider<NotificationPort> notifications;
+    private final com.keepsense.identity.IdentityFacade identityFacade;
 
     public ActionService(
             HrActionRepository actions,
@@ -114,7 +115,8 @@ public class ActionService {
             AuditFacade auditFacade,
             ApplicationEventPublisher publisher,
             ObjectMapper objectMapper,
-            ObjectProvider<NotificationPort> notifications) {
+            ObjectProvider<NotificationPort> notifications,
+            com.keepsense.identity.IdentityFacade identityFacade) {
         this.actions = actions;
 
         this.events = events;
@@ -134,6 +136,7 @@ public class ActionService {
         this.publisher = publisher;
         this.objectMapper = objectMapper;
         this.notifications = notifications;
+        this.identityFacade = identityFacade;
     }
 
     @Transactional(readOnly = true)
@@ -284,7 +287,10 @@ public class ActionService {
                     Map.of("rule", route.rule()));
         }
         publish(action);
-        notifyDecided(action, "Действие утверждено", comment);
+        notifyDecided(action, "ACTION_APPROVED", "Действие утверждено", comment);
+        if (overBudget) {
+            notifyBudgetExceeded(action, principal);
+        }
         return detail(action, accessPolicy.scopeOf(Permission.ACTION_READ));
     }
 
@@ -306,7 +312,7 @@ public class ActionService {
         writeEvent(action, ActionEventType.REJECTED, principal.userId(), from, ActionStatus.REJECTED, Map.of("comment", comment, "rule", route.rule()));
         auditStatus(action, principal.userId(), from, ActionStatus.REJECTED, route.rule());
         publish(action);
-        notifyDecided(action, "Действие отклонено", comment);
+        notifyDecided(action, "ACTION_REJECTED", "Действие отклонено", comment);
         return detail(action, accessPolicy.scopeOf(Permission.ACTION_READ));
     }
 
@@ -357,6 +363,7 @@ public class ActionService {
         writeEvent(action, ActionEventType.DONE, principal.userId(), from, ActionStatus.DONE, payload);
         auditStatus(action, principal.userId(), from, ActionStatus.DONE, request.outcome().name());
         publish(action);
+        notifyDone(action);
         return detail(action, accessPolicy.scopeOf(Permission.ACTION_READ));
     }
 
@@ -638,21 +645,44 @@ public class ActionService {
                 .ifPresent(userId -> notifyUser(
                         organizationId,
                         userId,
-                        "ACTION_APPROVAL_NEEDED",
+                        "ACTION_TO_APPROVE",
                         "Действие ждёт согласования",
                         action.getTitle(),
                         "/actions/" + action.getId()));
     }
 
-    private void notifyDecided(HrAction action, String title, String comment) {
+    private void notifyDecided(HrAction action, String type, String title, String comment) {
         String body = comment == null || comment.isBlank() ? action.getTitle() : action.getTitle() + ": " + comment;
-        notifyUser(
-                action.getOrganizationId(),
-                action.getProposedBy(),
-                "ACTION_DECIDED",
-                title,
-                body,
-                "/actions/" + action.getId());
+        notifyUser(action.getOrganizationId(), action.getProposedBy(), type, title, body, "/actions/" + action.getId());
+    }
+
+    /** {@code ACTION_DONE} (D-102): о выполнении узнают автор предложения и HR. */
+    private void notifyDone(HrAction action) {
+        String body = action.getTitle();
+        java.util.LinkedHashSet<UUID> recipients = new java.util.LinkedHashSet<>();
+        recipients.add(action.getProposedBy());
+        for (com.keepsense.identity.IdentityFacade.UserInfo hr :
+                identityFacade.activeUsersByRole(action.getOrganizationId(), Role.HR)) {
+            recipients.add(hr.userId());
+        }
+        for (UUID userId : recipients) {
+            notifyUser(action.getOrganizationId(), userId, "ACTION_DONE", "Действие выполнено", body, "/actions/" + action.getId());
+        }
+    }
+
+    /** {@code BUDGET_EXCEEDED} (FR-ACT-6, D-102): владелец должен знать о проведении сверх бюджета. */
+    private void notifyBudgetExceeded(HrAction action, AuthPrincipal actor) {
+        String body = action.getTitle() + ": утверждено сверх бюджета " + actor.fullName();
+        for (com.keepsense.identity.IdentityFacade.UserInfo owner :
+                identityFacade.activeUsersByRole(action.getOrganizationId(), Role.OWNER)) {
+            notifyUser(
+                    action.getOrganizationId(),
+                    owner.userId(),
+                    "BUDGET_EXCEEDED",
+                    "Превышение бюджета",
+                    body,
+                    "/actions/" + action.getId());
+        }
     }
 
     private void notifyUser(

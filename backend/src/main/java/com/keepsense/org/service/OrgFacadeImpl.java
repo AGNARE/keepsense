@@ -127,7 +127,8 @@ public class OrgFacadeImpl implements OrgFacade {
                 organization.getCurrency(),
                 organization.getTimezone(),
                 organization.getWorkDaysMask(),
-                organization.getWorkHoursPerDay());
+                organization.getWorkHoursPerDay(),
+                organization.getCreatedAt());
     }
 
     private Organization requireOrganization(UUID organizationId) {

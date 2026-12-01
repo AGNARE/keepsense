@@ -71,6 +71,14 @@ public interface HrActionRepository extends JpaRepository<HrAction, UUID> {
     List<HrAction> findByOrganizationIdAndStatusAndDoneAtGreaterThanEqual(
             UUID organizationId, ActionStatus status, Instant from);
 
+    /** «Мои предложения» в очереди (FR-HOME-1). */
+    List<HrAction> findByOrganizationIdAndProposedByAndStatusIn(
+            UUID organizationId, UUID proposedBy, Collection<ActionStatus> statuses);
+
+    /** «Мои поощрения» сотрудника (FR-ACT-11). */
+    List<HrAction> findByOrganizationIdAndEmployeeIdAndTypeAndStatusIn(
+            UUID organizationId, UUID employeeId, ActionType type, Collection<ActionStatus> statuses);
+
     boolean existsByOrganizationIdAndEmployeeIdAndTypeAndStatusIn(
             UUID organizationId, UUID employeeId, ActionType type, Collection<ActionStatus> statuses);
 
@@ -82,6 +90,14 @@ public interface HrActionRepository extends JpaRepository<HrAction, UUID> {
             Collection<ActionStatus> statuses);
 
     long countByOrganizationIdAndStatus(UUID organizationId, ActionStatus status);
+
+    long countByOrganizationId(UUID organizationId);
+
+    long countByOrganizationIdAndCreatedAtGreaterThanEqual(UUID organizationId, Instant from);
+
+    long countByOrganizationIdAndDecidedAtGreaterThanEqual(UUID organizationId, Instant from);
+
+    Optional<HrAction> findFirstByOrganizationIdOrderByCreatedAtAsc(UUID organizationId);
 
     long countByOrganizationIdAndStatusAndDueDateBefore(
             UUID organizationId, ActionStatus status, LocalDate date);

@@ -13,6 +13,14 @@ public final class Events {
 
     public record EmployeeChanged(UUID organizationId, Set<UUID> employeeIds) {}
 
+    /**
+     * Создано приглашение (FR-NTF-2, D-102: {@code INVITATION_CREATED}).
+     *
+     * <p>Событие, а не прямой вызов: {@code identity} не должен зависеть от {@code notifications}
+     * (иначе получился бы цикл модулей), а уведомление отправляет подписчик.
+     */
+    public record UserInvited(UUID organizationId, UUID userId, UUID employeeId, String activationPath) {}
+
     public record TaskChanged(UUID organizationId, Set<UUID> employeeIds) {}
 
     public record TimeEntryChanged(UUID organizationId, Set<UUID> employeeIds) {}

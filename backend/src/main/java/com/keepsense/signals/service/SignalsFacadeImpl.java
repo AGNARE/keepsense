@@ -9,6 +9,7 @@ import com.keepsense.signals.domain.SignalSnapshot;
 import com.keepsense.signals.repo.SignalSnapshotRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -33,6 +34,7 @@ public class SignalsFacadeImpl implements SignalsFacade {
     private final SignalSnapshotRepository snapshotRepository;
     private final SettingsFacade settingsFacade;
     private final ObjectMapper objectMapper;
+    private final com.keepsense.signals.repo.TimeEntryRepository timeEntries;
 
     public SignalsFacadeImpl(
             SignalCalculator signalCalculator,
@@ -40,13 +42,26 @@ public class SignalsFacadeImpl implements SignalsFacade {
             ManagerRatingService managerRatingService,
             SignalSnapshotRepository snapshotRepository,
             SettingsFacade settingsFacade,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            com.keepsense.signals.repo.TimeEntryRepository timeEntries) {
         this.signalCalculator = signalCalculator;
         this.kpiCalculator = kpiCalculator;
         this.managerRatingService = managerRatingService;
         this.snapshotRepository = snapshotRepository;
         this.settingsFacade = settingsFacade;
         this.objectMapper = objectMapper;
+        this.timeEntries = timeEntries;
+    }
+
+    @Override
+    public java.math.BigDecimal hoursOn(UUID organizationId, UUID employeeId, LocalDate date) {
+        if (employeeId == null || date == null) {
+            return java.math.BigDecimal.ZERO;
+        }
+        return timeEntries.findByOrganizationIdAndEmployeeIdAndDateBetween(organizationId, employeeId, date, date).stream()
+                .map(com.keepsense.signals.domain.TimeEntry::getHours)
+                .filter(java.util.Objects::nonNull)
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
     }
 
     @Override

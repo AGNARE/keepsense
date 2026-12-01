@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/app/auth'
 import { useDepartments, useRisk } from '@/api/hooks'
-import type { RiskLevel } from '@/api/types'
+import type { RadarRow, RiskLevel } from '@/api/types'
 import {
   Badge,
   Banner,
@@ -19,7 +19,7 @@ import {
   TableSkeleton,
   Trend,
 } from '@/design/ui'
-import { FEATURES, RISK_LEVELS, SEGMENTS, meta, money, number, plural } from '@/shared/enums'
+import { FEATURES, RISK_LEVELS, SEGMENTS, labelOf, meta, money, number, plural } from '@/shared/enums'
 import { errorText } from '@/shared/errors'
 import { enumParam, intParam, useUrlState } from '@/shared/url'
 import styles from './RiskRadarPage.module.css'
@@ -28,6 +28,9 @@ const LEVELS = ['HIGH', 'MEDIUM', 'LOW', 'NONE'] as const
 const SORTS = ['score', 'trend'] as const
 const DIRECTIONS = ['asc', 'desc'] as const
 const ACTION_FILTERS = ['true', 'false'] as const
+
+/** Стабильная пустая ссылка: иначе useMemo ниже пересчитывается на каждом рендере. */
+const EMPTY_ROWS: RadarRow[] = []
 
 const SORT_LABELS: Record<(typeof SORTS)[number], string> = {
   score: 'По баллу',
@@ -66,7 +69,7 @@ export function RiskRadarPage() {
   const risk = useRisk(request)
   const departments = useDepartments()
 
-  const rows = risk.data?.rows.items ?? []
+  const rows = risk.data?.rows.items ?? EMPTY_ROWS
   const totals = risk.data?.totals
   const total = risk.data?.rows.total ?? 0
 
@@ -78,7 +81,9 @@ export function RiskRadarPage() {
     )
   }, [rows, query])
 
-  const fallback = rows.some((row) => row.source === 'FALLBACK')
+  // Плашка только для строк, где расчёт действительно делался правилами: NONE (мало данных) не вызывает ML,
+  // поэтому его источник FALLBACK — это не «ML недоступен» (FR-RSK-8).
+  const fallback = rows.some((row) => row.source === 'FALLBACK' && row.level !== 'NONE')
   const hasFilters = Boolean(levels.length || departmentId || actionFilter || query.trim())
   const currency = me?.organization.currency ?? 'KGS'
   const salaryVisible = has('salary.read')
@@ -263,7 +268,7 @@ export function RiskRadarPage() {
           )
         ) : (
           <div className="ks-table-wrap">
-            <table className="ks-table" aria-label="Радар рисков">
+            <table className="ks-table ks-table--tight" aria-label="Радар рисков">
               <caption className="ks-visually-hidden">
                 Сотрудники и уровень внимания: {visibleRows.length}{' '}
                 {plural(visibleRows.length, 'строка', 'строки', 'строк')}
@@ -479,7 +484,7 @@ function SortButton({
 
 function featureLabel(code: string | null | undefined): string {
   if (!code) return '—'
-  return FEATURES[code]?.label ?? '—'
+  return labelOf(FEATURES, code)
 }
 
 function initials(name: string): string {

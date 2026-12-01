@@ -4,6 +4,22 @@
   gap: 16px;
 }
 
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.head > :first-child {
+  flex: 1 1 520px;
+}
+
+.head > :last-child {
+  flex: none;
+}
+
 .kpiRow {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

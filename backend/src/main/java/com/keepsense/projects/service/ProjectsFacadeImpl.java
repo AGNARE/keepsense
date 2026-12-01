@@ -93,6 +93,19 @@ public class ProjectsFacadeImpl implements ProjectsFacade {
                         project.getId(), project.getName(), project.getOwnerId(), project.isArchived()));
     }
 
+    @Override
+    public List<TaskInfo> openTasksFor(UUID organizationId, java.util.Collection<UUID> employeeIds) {
+        if (employeeIds == null || employeeIds.isEmpty()) {
+            return List.of();
+        }
+        return taskRepository
+                .findByOrganizationIdAndAssigneeIdInAndArchivedAtIsNullAndStatusIn(
+                        organizationId, employeeIds, OPEN_STATUSES)
+                .stream()
+                .map(this::toInfo)
+                .toList();
+    }
+
     private TaskInfo toInfo(Task task) {
         return new TaskInfo(
                 task.getId(),

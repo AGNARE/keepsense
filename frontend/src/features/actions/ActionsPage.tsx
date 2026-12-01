@@ -328,7 +328,7 @@ export function ActionsPage() {
           )
         ) : (
           <div className="ks-table-wrap">
-            <table className="ks-table" aria-label="Список действий">
+            <table className="ks-table ks-table--tight" aria-label="Список действий">
               <caption className="ks-visually-hidden">
                 Действия: {rows.length} {plural(rows.length, 'запись', 'записи', 'записей')}, страница {page + 1}
               </caption>
@@ -418,7 +418,7 @@ function ActionRow({
       <td>
         <EnumBadge dictionary={ACTION_TYPES} code={action.type} />
       </td>
-      <td>{action.rewardLevel ? meta(REWARD_LEVELS, action.rewardLevel).label : '—'}</td>
+      <td className={styles.nowrap}>{action.rewardLevel ? meta(REWARD_LEVELS, action.rewardLevel).label : '—'}</td>
       {salaryVisible ? (
         <td className="ks-table__num ks-nums">
           {action.amount ? money(action.amount, action.currency ?? currency) : '—'}

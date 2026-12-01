@@ -74,6 +74,10 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
     List<Task> findByOrganizationIdAndAssigneeIdAndArchivedAtIsNullAndStatusIn(
             UUID organizationId, UUID employeeId, Collection<TaskStatus> statuses);
 
+    /** Открытые задачи набора сотрудников — очередь руководителя (FR-HOME-1). */
+    List<Task> findByOrganizationIdAndAssigneeIdInAndArchivedAtIsNullAndStatusIn(
+            UUID organizationId, Collection<UUID> assigneeIds, Collection<TaskStatus> statuses);
+
     /** Завершённые задачи за период (KPI, 5.3). Архивные остаются в KPI прошедших периодов (FR-PRJ-4). */
     List<Task> findByOrganizationIdAndAssigneeIdAndCompletedAtGreaterThanEqualAndCompletedAtLessThan(
             UUID organizationId, UUID employeeId, Instant from, Instant to);

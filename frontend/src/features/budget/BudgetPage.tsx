@@ -15,7 +15,6 @@ import {
   Field,
   LinkButton,
   Modal,
-  PageHeader,
   Progress,
   Skeleton,
   Stat,
@@ -23,7 +22,8 @@ import {
 } from '@/design/ui'
 import { money, plural } from '@/shared/enums'
 import { errorText } from '@/shared/errors'
-import { formatRangeRu, todayIso } from '@/shared/dates'import styles from './BudgetPage.module.css'
+import { formatRangeRu, todayIso } from '@/shared/dates'
+import styles from './BudgetPage.module.css'
 
 const budgetSchema = z
   .object({
@@ -41,6 +41,9 @@ const budgetSchema = z
   })
 
 type BudgetForm = z.infer<typeof budgetSchema>
+
+/** Стабильная пустая ссылка: useMemo по строкам не должен пересчитываться каждый рендер. */
+const EMPTY_BUDGETS: BudgetDto[] = []
 
 function limitOf(budget: BudgetDto): number {
   return Number(budget.limit ?? 0)
@@ -61,7 +64,7 @@ export function BudgetPage() {
 
   const canManage = has('budget.manage')
   const currency = me?.organization.currency ?? 'KGS'
-  const rows = budgets.data ?? []
+  const rows = budgets.data ?? EMPTY_BUDGETS
   const unavailable = budgets.isError && budgets.error instanceof ApiError && budgets.error.status === 404
 
   const departmentNames = useMemo(
@@ -97,17 +100,23 @@ export function BudgetPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="Бюджет мотивации"
-        subtitle={
-          canManage
-            ? 'Лимит на период и подразделение. Утверждённые премии резервируют сумму, выполненные — расходуют. Остаток не может уйти в минус без явного решения владельца.'
-            : 'Бюджеты по периодам и подразделениям: лимит, резерв, расход и остаток. Изменять бюджет может только владелец.'
-        }
-        crumbs={[{ label: 'Главная', to: '/' }, { label: 'Система', to: '/system' }, { label: 'Бюджет' }]}
-        badge={<Badge tone="outline">{rows.length ? `${rows.length} ${plural(rows.length, 'бюджет', 'бюджета', 'бюджетов')}` : 'Нет бюджетов'}</Badge>}
-        actions={
-          canManage ? (
+      {/* /system/budget живёт внутри SystemLayout: заголовок раздела уже есть, здесь — подзаголовок вкладки. */}
+      <div className={styles.head}>
+        <div className="ks-col" style={{ gap: 4, minWidth: 0 }}>
+          <div className="ks-row" style={{ gap: 10, flexWrap: 'wrap' }}>
+            <h2 className="ks-h1">Бюджет мотивации</h2>
+            <Badge tone="outline">
+              {rows.length ? `${rows.length} ${plural(rows.length, 'бюджет', 'бюджета', 'бюджетов')}` : 'Нет бюджетов'}
+            </Badge>
+          </div>
+          <p className="ks-sm ks-muted">
+            {canManage
+              ? 'Лимит на период и подразделение. Утверждённые премии резервируют сумму, выполненные — расходуют. Остаток не может уйти в минус без явного решения владельца.'
+              : 'Бюджеты по периодам и подразделениям: лимит, резерв, расход и остаток. Изменять бюджет может только владелец.'}
+          </p>
+        </div>
+        <div className="ks-row">
+          {canManage ? (
             <Button size="sm" onClick={openCreate}>
               Задать бюджет
             </Button>
@@ -115,9 +124,9 @@ export function BudgetPage() {
             <LinkButton to="/actions" variant="outline" size="sm">
               К действиям
             </LinkButton>
-          )
-        }
-      />
+          )}
+        </div>
+      </div>
 
       {rows.length > 0 ? (
         <div className={styles.kpiRow}>

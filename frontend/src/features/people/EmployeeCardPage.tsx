@@ -44,7 +44,7 @@ import {
 import { errorText, isForbidden } from '@/shared/errors'
 import { formatDateRu, monthLabel, monthOptions, monthPeriod } from '@/shared/dates'
 import { enumParam, useUrlState } from '@/shared/url'
-import { SignalTiles, SignalsSkeleton } from './SignalTiles'
+import { RiskPanel } from '@/features/risk/RiskPanel'
 import styles from './EmployeeCardPage.module.css'
 
 const TAB_IDS = ['overview', 'signals', 'tasks', 'actions', 'oneonones', 'ratings'] as const
@@ -59,7 +59,6 @@ export function EmployeeCardPage() {
 
   const employee = useEmployee(id)
   const departments = useDepartments()
-  const signals = useSignals(has('risk.read') ? id : undefined)
   const risk = useRiskCard(has('risk.read') ? id : undefined)
   const recommendation = useEmployeeRecommendation(has('reco.read') ? id : undefined)
 
@@ -124,7 +123,7 @@ export function EmployeeCardPage() {
     person.departmentName ??
     'Подразделение не указано'
 
-  const level = risk.data ? meta(RISK_LEVELS, risk.data.level) : null
+  const level = risk.data ? meta(RISK_LEVELS, risk.data.snapshot.level) : null
 
   return (
     <div className={styles.page}>
@@ -276,26 +275,26 @@ export function EmployeeCardPage() {
                     <div className="ks-col" style={{ gap: 8 }}>
                       <div className="ks-row" style={{ justifyContent: 'space-between' }}>
                         <span className="ks-hero ks-nums" style={{ fontSize: 28 }}>
-                          {risk.data.score === null ? '—' : number(risk.data.score, 0)}
+                          {risk.data.snapshot.score === null ? '—' : number(risk.data.snapshot.score, 0)}
                         </span>
                         <span className="ks-wrap">
-                          <Badge tone={meta(RISK_LEVELS, risk.data.level).tone}>
-                            {meta(RISK_LEVELS, risk.data.level).label}
+                          <Badge tone={meta(RISK_LEVELS, risk.data.snapshot.level).tone}>
+                            {meta(RISK_LEVELS, risk.data.snapshot.level).label}
                           </Badge>
-                          {risk.data.source === 'FALLBACK' ? (
+                          {risk.data.snapshot.source === 'FALLBACK' ? (
                             <Badge tone="warn" title="ML недоступен, применены правила">
                               упрощённый расчёт
                             </Badge>
                           ) : null}
                         </span>
                       </div>
-                      {risk.data.factors?.length ? (
+                      {risk.data.snapshot.factors?.length ? (
                         <span className="ks-xs">
-                          Главный фактор: {meta(FEATURES, risk.data.factors[0]?.feature ?? '').label}
+                          Главный фактор: {meta(FEATURES, risk.data.snapshot.factors[0]?.feature ?? '').label}
                         </span>
                       ) : null}
                       <span className="ks-xs">
-                        Покрытие данных — {risk.data.coverage} из {Object.keys(FEATURES).length} признаков.{' '}
+                        Покрытие данных — {risk.data.snapshot.coverage} из {Object.keys(FEATURES).length} признаков.{' '}
                         <Link to={`/people/${person.id}?tab=signals`}>Открыть сигналы</Link>
                       </span>
                     </div>
@@ -335,19 +334,7 @@ export function EmployeeCardPage() {
           </div>
         ) : null}
 
-        {active === 'signals' ? (
-          signals.isLoading ? (
-            <SignalsSkeleton />
-          ) : signals.isError ? (
-            <ErrorState
-              title="Не удалось загрузить сигналы"
-              message={errorText(signals.error)}
-              onRetry={() => void signals.refetch()}
-            />
-          ) : signals.data ? (
-            <SignalTiles signal={signals.data} />
-          ) : null
-        ) : null}
+        {active === 'signals' ? <RiskPanel employeeId={person.id} /> : null}
 
         {active === 'tasks' ? <EmployeeTasksTab employeeId={person.id} /> : null}
         {active === 'actions' ? <EmployeeActionsTab employeeId={person.id} /> : null}

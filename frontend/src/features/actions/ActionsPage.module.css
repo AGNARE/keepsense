@@ -51,8 +51,13 @@
 }
 
 .employee {
-  font-weight: 600;
+  display: inline-block;
+  max-width: 178px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+  vertical-align: bottom;
+  font-weight: 600;
 }
 
 .actionCell {
@@ -60,7 +65,7 @@
   flex-direction: column;
   gap: 1px;
   min-width: 0;
-  max-width: 320px;
+  max-width: 236px;
 }
 
 .actionCell a {
@@ -80,6 +85,10 @@
 .overdue {
   color: var(--danger);
   font-weight: 600;
+}
+
+.nowrap {
+  white-space: nowrap;
 }
 
 @media (max-width: 720px) {

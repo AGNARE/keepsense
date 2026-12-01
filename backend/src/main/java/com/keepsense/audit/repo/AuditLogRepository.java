@@ -11,14 +11,20 @@ import org.springframework.data.repository.query.Param;
 
 public interface AuditLogRepository extends JpaRepository<AuditLog, UUID> {
 
+    /**
+     * Журнал с фильтрами (FR-AUD-2).
+     *
+     * <p>Условия «параметр пуст — не фильтруем» записаны через {@code coalesce}: у голого {@code :param is null}
+     * PostgreSQL не может вывести тип параметра и падает с «не удалось определить тип данных параметра».
+     */
     @Query("""
             select a from AuditLog a
             where a.organizationId = :orgId
-              and (:eventType = '' or a.eventType = :eventType)
-              and (:actorId is null or a.actorId = :actorId)
-              and (:objectType = '' or a.objectType = :objectType)
-              and (:from is null or a.at >= :from)
-              and (:to is null or a.at <= :to)
+              and (coalesce(:eventType, '') = '' or a.eventType = :eventType)
+              and a.actorId = coalesce(:actorId, a.actorId)
+              and (coalesce(:objectType, '') = '' or a.objectType = :objectType)
+              and a.at >= coalesce(:from, a.at)
+              and a.at <= coalesce(:to, a.at)
             """)
     Page<AuditLog> search(
             @Param("orgId") UUID organizationId,

@@ -108,6 +108,9 @@ keepsense:
     sla-escalation-business-days: 5
   surveys:
     min-group-size: 5
+  scheduler:
+    # Таймзона всех @Scheduled (ТЗ 6.4): расписания задаются по времени организации.
+    zone: ${SCHEDULER_ZONE:Asia/Bishkek}
   mail:
     enabled: ${MAIL_ENABLED:false}
     from: no-reply@keepsense.local

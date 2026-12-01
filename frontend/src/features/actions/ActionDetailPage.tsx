@@ -315,8 +315,11 @@ export function ActionDetailPage() {
                       </span>
                       {event.fromStatus || event.toStatus ? (
                         <span className="ks-xs">
-                          Статус: {event.fromStatus ? meta(ACTION_STATUSES, event.fromStatus).label : '—'} →{' '}
-                          {event.toStatus ? meta(ACTION_STATUSES, event.toStatus).label : '—'}
+                          {event.fromStatus
+                            ? `Статус: ${meta(ACTION_STATUSES, event.fromStatus).label} → ${
+                                event.toStatus ? meta(ACTION_STATUSES, event.toStatus).label : '—'
+                              }`
+                            : `Статус: ${event.toStatus ? meta(ACTION_STATUSES, event.toStatus).label : '—'}`}
                         </span>
                       ) : null}
                       {eventComment(event.payload) ? (
