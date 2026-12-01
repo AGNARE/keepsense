@@ -1,4 +1,4 @@
-import { Link, Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import { AppLayout } from './AppLayout'
 import { RequireAuth, RequirePermission, RequirePermissionChild, ForbiddenPage } from './guards'
 import { LoginPage } from '@/features/identity/pages/LoginPage'
@@ -24,23 +24,18 @@ import { RiskRadarPage } from '@/features/risk/RiskRadarPage'
 import { RiskSimulatePage } from '@/features/risk/RiskSimulatePage'
 import { BudgetPage } from '@/features/budget/BudgetPage'
 import { OutcomesPage } from '@/features/outcomes/OutcomesPage'
+import { SurveysPage } from '@/features/surveys/SurveysPage'
+import { SurveyFillPage } from '@/features/surveys/SurveyFillPage'
+import { OneOnOnesPage } from '@/features/oneonone/OneOnOnesPage'
+import { MetricsPage } from '@/features/metrics/MetricsPage'
+import { ProductMetricsPage } from '@/features/metrics/ProductMetricsPage'
+import { MyDataPage } from '@/features/me/MyDataPage'
+import { MyRewardsPage } from '@/features/me/MyRewardsPage'
+import { SettingsPage } from '@/features/system/SettingsPage'
+import { ModelPage } from '@/features/system/ModelPage'
+import { ImportPage } from '@/features/system/ImportPage'
+import { AuditPage } from '@/features/system/AuditPage'
 import { SystemLayout, SystemIndex } from '@/features/system/SystemLayout'
-import { Button, PageHeader } from '@/design/ui'
-
-/** Заглушка для разделов, которые реализуются следующими этапами (M3–M6). */
-function ComingSoon({ title, stage }: { title: string; stage: string }) {
-  return (
-    <div className="ks-col" style={{ gap: 16 }}>
-      <PageHeader title={title} subtitle={`Раздел реализуется на этапе ${stage}.`} />
-      <div className="ks-card" style={{ padding: 28, textAlign: 'center' }}>
-        <p className="ks-sm ks-muted">Экран уже заведён в навигации и защищён правами — наполнение появится в следующем этапе.</p>
-        <Link to="/" style={{ display: 'inline-block', marginTop: 16 }}>
-          <Button variant="outline">Вернуться в «Мою очередь»</Button>
-        </Link>
-      </div>
-    </div>
-  )
-}
 
 export function AppRoutes() {
   return (
@@ -66,6 +61,7 @@ export function AppRoutes() {
           <Route element={<RequirePermission permission="action.read" />}>
             <Route path="actions" element={<ActionsPage />} />
             <Route path="actions/:id" element={<ActionDetailPage />} />
+            <Route path="me/rewards" element={<MyRewardsPage />} />
           </Route>
 
           <Route element={<RequirePermission permission="action.propose" />}>
@@ -93,16 +89,17 @@ export function AppRoutes() {
           </Route>
 
           <Route element={<RequirePermission anyOf={['survey.take', 'survey.manage', 'survey.results.read']} />}>
-            <Route path="surveys" element={<ComingSoon title="Опросы" stage="M5" />} />
-            <Route path="surveys/:roundId" element={<ComingSoon title="Прохождение опроса" stage="M5" />} />
+            <Route path="surveys" element={<SurveysPage />} />
+            <Route path="surveys/:roundId" element={<SurveyFillPage />} />
           </Route>
 
           <Route element={<RequirePermission permission="oneonone.read" />}>
-            <Route path="one-on-ones" element={<ComingSoon title="Встречи 1:1" stage="M5" />} />
+            <Route path="one-on-ones" element={<OneOnOnesPage />} />
           </Route>
 
           <Route element={<RequirePermission permission="metrics.read" />}>
-            <Route path="metrics" element={<ComingSoon title="Метрики" stage="M5" />} />
+            <Route path="metrics" element={<MetricsPage />} />
+            <Route path="metrics/product" element={<ProductMetricsPage />} />
             <Route path="metrics/outcomes" element={<OutcomesPage />} />
           </Route>
 
@@ -115,8 +112,22 @@ export function AppRoutes() {
           >
             <Route path="system" element={<SystemLayout />}>
               <Route index element={<SystemIndex />} />
-              <Route path="settings" element={<ComingSoon title="Настройки" stage="M6" />} />
-              <Route path="model" element={<ComingSoon title="Модель" stage="M3" />} />
+              <Route
+                path="settings"
+                element={
+                  <RequirePermissionChild permission="org.settings.manage">
+                    <SettingsPage />
+                  </RequirePermissionChild>
+                }
+              />
+              <Route
+                path="model"
+                element={
+                  <RequirePermissionChild permission="model.select">
+                    <ModelPage />
+                  </RequirePermissionChild>
+                }
+              />
               <Route
                 path="budget"
                 element={
@@ -133,14 +144,27 @@ export function AppRoutes() {
                   </RequirePermissionChild>
                 }
               />
-              <Route path="import" element={<ComingSoon title="Импорт" stage="M6" />} />
-              <Route path="audit" element={<ComingSoon title="Журнал" stage="M5" />} />
+              <Route
+                path="import"
+                element={
+                  <RequirePermissionChild permission="import.run">
+                    <ImportPage />
+                  </RequirePermissionChild>
+                }
+              />
+              <Route
+                path="audit"
+                element={
+                  <RequirePermissionChild permission="audit.read">
+                    <AuditPage />
+                  </RequirePermissionChild>
+                }
+              />
             </Route>
           </Route>
 
           <Route path="profile" element={<ProfilePage />} />
-          <Route path="me/data" element={<ComingSoon title="Мои данные и как они используются" stage="M5" />} />
-          <Route path="me/rewards" element={<ComingSoon title="Мои поощрения" stage="M4" />} />
+          <Route path="me/data" element={<MyDataPage />} />
           <Route path="forbidden" element={<ForbiddenPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

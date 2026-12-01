@@ -34,6 +34,10 @@ public class Absence extends BaseEntity {
     @Column(nullable = false, length = 20)
     private AbsenceType type;
 
+    /** Внешний ключ идемпотентности импорта CSV (FR-IMP-3). */
+    @Column(name = "external_id", length = 120)
+    private String externalId;
+
     public boolean covers(LocalDate date) {
         return !date.isBefore(dateFrom) && !date.isAfter(dateTo);
     }

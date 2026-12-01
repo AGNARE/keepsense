@@ -35,6 +35,8 @@ public class SignalsFacadeImpl implements SignalsFacade {
     private final SettingsFacade settingsFacade;
     private final ObjectMapper objectMapper;
     private final com.keepsense.signals.repo.TimeEntryRepository timeEntries;
+    private final com.keepsense.signals.repo.AbsenceRepository absences;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     public SignalsFacadeImpl(
             SignalCalculator signalCalculator,
@@ -43,7 +45,9 @@ public class SignalsFacadeImpl implements SignalsFacade {
             SignalSnapshotRepository snapshotRepository,
             SettingsFacade settingsFacade,
             ObjectMapper objectMapper,
-            com.keepsense.signals.repo.TimeEntryRepository timeEntries) {
+            com.keepsense.signals.repo.TimeEntryRepository timeEntries,
+            com.keepsense.signals.repo.AbsenceRepository absences,
+            org.springframework.context.ApplicationEventPublisher events) {
         this.signalCalculator = signalCalculator;
         this.kpiCalculator = kpiCalculator;
         this.managerRatingService = managerRatingService;
@@ -51,6 +55,8 @@ public class SignalsFacadeImpl implements SignalsFacade {
         this.settingsFacade = settingsFacade;
         this.objectMapper = objectMapper;
         this.timeEntries = timeEntries;
+        this.absences = absences;
+        this.events = events;
     }
 
     @Override
@@ -113,6 +119,139 @@ public class SignalsFacadeImpl implements SignalsFacade {
     @Override
     public List<UUID> employeesNeedingRating(UUID organizationId, UUID managerEmployeeId, YearMonth period) {
         return managerRatingService.employeesNeedingRating(organizationId, managerEmployeeId, period);
+    }
+
+    // ------------------------------------------------------------------ импорт CSV (M6)
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ImportedTimeEntryView> findImportedTimeEntry(
+            UUID organizationId, String externalId, UUID employeeId, LocalDate date, UUID taskId) {
+        return lookupTimeEntry(organizationId, externalId, employeeId, date, taskId).map(this::toTimeEntryView);
+    }
+
+    @Override
+    @Transactional
+    public UUID saveImportedTimeEntry(UUID organizationId, UUID existingId, ImportedTimeEntry entry) {
+        com.keepsense.signals.domain.TimeEntry entity = existingId == null
+                ? new com.keepsense.signals.domain.TimeEntry()
+                : timeEntries
+                        .findByIdAndOrganizationId(existingId, organizationId)
+                        .orElseThrow(() -> com.keepsense.shared.error.ApiException.notFound(
+                                "Запись часов не найдена"));
+        entity.setOrganizationId(organizationId);
+        entity.setEmployeeId(entry.employeeId());
+        entity.setDate(entry.date());
+        entity.setHours(entry.hours());
+        entity.setTaskId(entry.taskId());
+        entity.setSource(
+                entry.source() == null
+                        ? com.keepsense.signals.domain.TimeEntrySource.IMPORT
+                        : com.keepsense.signals.domain.TimeEntrySource.valueOf(entry.source()));
+        entity.setExternalId(entry.externalId());
+        com.keepsense.signals.domain.TimeEntry saved = timeEntries.save(entity);
+        events.publishEvent(new com.keepsense.shared.event.Events.TimeEntryChanged(
+                organizationId, java.util.Set.of(entry.employeeId())));
+        return saved.getId();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ImportedAbsenceView> findImportedAbsence(
+            UUID organizationId,
+            String externalId,
+            UUID employeeId,
+            LocalDate dateFrom,
+            LocalDate dateTo,
+            String type) {
+        return lookupAbsence(organizationId, externalId, employeeId, dateFrom, dateTo, type)
+                .map(this::toAbsenceView);
+    }
+
+    @Override
+    @Transactional
+    public UUID saveImportedAbsence(UUID organizationId, UUID existingId, ImportedAbsence absence) {
+        com.keepsense.signals.domain.Absence entity = existingId == null
+                ? new com.keepsense.signals.domain.Absence()
+                : absences
+                        .findByIdAndOrganizationId(existingId, organizationId)
+                        .orElseThrow(() -> com.keepsense.shared.error.ApiException.notFound(
+                                "Отсутствие не найдено"));
+        entity.setOrganizationId(organizationId);
+        entity.setEmployeeId(absence.employeeId());
+        entity.setDateFrom(absence.dateFrom());
+        entity.setDateTo(absence.dateTo());
+        entity.setType(com.keepsense.signals.domain.AbsenceType.valueOf(absence.type()));
+        entity.setExternalId(absence.externalId());
+        com.keepsense.signals.domain.Absence saved = absences.save(entity);
+        events.publishEvent(new com.keepsense.shared.event.Events.AbsenceChanged(
+                organizationId, java.util.Set.of(absence.employeeId())));
+        return saved.getId();
+    }
+
+    private Optional<com.keepsense.signals.domain.TimeEntry> lookupTimeEntry(
+            UUID organizationId, String externalId, UUID employeeId, LocalDate date, UUID taskId) {
+        if (externalId != null && !externalId.isBlank()) {
+            Optional<com.keepsense.signals.domain.TimeEntry> byExternal =
+                    timeEntries.findByOrganizationIdAndExternalId(organizationId, externalId.trim());
+            if (byExternal.isPresent()) {
+                return byExternal;
+            }
+        }
+        if (employeeId == null || date == null) {
+            return Optional.empty();
+        }
+        return taskId == null
+                ? timeEntries.findFirstByOrganizationIdAndEmployeeIdAndDateAndTaskIdIsNull(
+                        organizationId, employeeId, date)
+                : timeEntries.findFirstByOrganizationIdAndEmployeeIdAndDateAndTaskId(
+                        organizationId, employeeId, date, taskId);
+    }
+
+    private Optional<com.keepsense.signals.domain.Absence> lookupAbsence(
+            UUID organizationId,
+            String externalId,
+            UUID employeeId,
+            LocalDate dateFrom,
+            LocalDate dateTo,
+            String type) {
+        if (externalId != null && !externalId.isBlank()) {
+            Optional<com.keepsense.signals.domain.Absence> byExternal =
+                    absences.findByOrganizationIdAndExternalId(organizationId, externalId.trim());
+            if (byExternal.isPresent()) {
+                return byExternal;
+            }
+        }
+        if (employeeId == null || dateFrom == null || dateTo == null || type == null) {
+            return Optional.empty();
+        }
+        return absences.findFirstByOrganizationIdAndEmployeeIdAndDateFromAndDateToAndType(
+                organizationId,
+                employeeId,
+                dateFrom,
+                dateTo,
+                com.keepsense.signals.domain.AbsenceType.valueOf(type));
+    }
+
+    private ImportedTimeEntryView toTimeEntryView(com.keepsense.signals.domain.TimeEntry entry) {
+        return new ImportedTimeEntryView(
+                entry.getId(),
+                entry.getEmployeeId(),
+                entry.getDate(),
+                entry.getHours(),
+                entry.getTaskId(),
+                entry.getSource() == null ? null : entry.getSource().name(),
+                entry.getExternalId());
+    }
+
+    private ImportedAbsenceView toAbsenceView(com.keepsense.signals.domain.Absence absence) {
+        return new ImportedAbsenceView(
+                absence.getId(),
+                absence.getEmployeeId(),
+                absence.getDateFrom(),
+                absence.getDateTo(),
+                absence.getType() == null ? null : absence.getType().name(),
+                absence.getExternalId());
     }
 
     private int minCoverage(UUID organizationId) {

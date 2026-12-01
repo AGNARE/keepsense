@@ -16,6 +16,16 @@ public interface TimeEntryRepository extends JpaRepository<TimeEntry, UUID> {
 
     Optional<TimeEntry> findByIdAndOrganizationId(UUID id, UUID organizationId);
 
+    /** Импорт CSV (FR-IMP-3): запись часов по внешнему ключу. */
+    Optional<TimeEntry> findByOrganizationIdAndExternalId(UUID organizationId, String externalId);
+
+    /** Импорт без внешнего ключа: идемпотентность по «сотрудник + дата + задача». */
+    Optional<TimeEntry> findFirstByOrganizationIdAndEmployeeIdAndDateAndTaskId(
+            UUID organizationId, UUID employeeId, LocalDate date, UUID taskId);
+
+    Optional<TimeEntry> findFirstByOrganizationIdAndEmployeeIdAndDateAndTaskIdIsNull(
+            UUID organizationId, UUID employeeId, LocalDate date);
+
     List<TimeEntry> findByOrganizationIdAndEmployeeIdAndDateBetween(
             UUID organizationId, UUID employeeId, LocalDate from, LocalDate to);
 

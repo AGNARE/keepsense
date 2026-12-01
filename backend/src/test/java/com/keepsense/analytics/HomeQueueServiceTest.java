@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import com.keepsense.actions.ActionsFacade;
 import com.keepsense.analytics.api.HomeQueueDto;
 import com.keepsense.analytics.service.HomeQueueService;
+import com.keepsense.imports.ImportsFacade;
 import com.keepsense.oneonone.OneOnOneFacade;
 import com.keepsense.org.OrgFacade;
 import com.keepsense.org.domain.EmployeeStatus;
@@ -57,6 +58,7 @@ class HomeQueueServiceTest {
     private final ProjectsFacade projectsFacade = mock(ProjectsFacade.class);
     private final SurveysFacade surveysFacade = mock(SurveysFacade.class);
     private final OneOnOneFacade oneOnOneFacade = mock(OneOnOneFacade.class);
+    private final ImportsFacade importsFacade = mock(ImportsFacade.class);
     private final CurrentUserProvider currentUserProvider = mock(CurrentUserProvider.class);
 
     private HomeQueueService service() {
@@ -68,6 +70,7 @@ class HomeQueueServiceTest {
                 projectsFacade,
                 surveysFacade,
                 oneOnOneFacade,
+                importsFacade,
                 currentUserProvider);
     }
 
@@ -111,6 +114,7 @@ class HomeQueueServiceTest {
 
         when(oneOnOneFacade.forEmployee(any(), any(), any(), any())).thenReturn(List.of());
         when(oneOnOneFacade.forVisibleEmployees(any(), any(), any(), any())).thenReturn(List.of());
+        when(importsFacade.latest(any())).thenReturn(Optional.empty());
         when(projectsFacade.openTasks(any(), any())).thenReturn(List.of());
         when(projectsFacade.openTasksFor(any(), any())).thenReturn(List.of());
     }
@@ -224,4 +228,36 @@ class HomeQueueServiceTest {
             assertThat(block.allTo()).startsWith("/");
         }
     }
+
+    @Test
+    @DisplayName("HR: блок «Данные и опросы» показывает реальный статус последнего импорта (FR-IMP-8)")
+    void hrDataBlockShowsLatestImport() {
+        principal(MANAGER_USER, MANAGER, Role.HR);
+        when(importsFacade.latest(ORG))
+                .thenReturn(Optional.of(new ImportsFacade.ImportJobSummary(
+                        UUID.randomUUID(),
+                        "employees",
+                        "Сотрудники",
+                        "employees.csv",
+                        "DONE",
+                        3,
+                        2,
+                        0,
+                        0,
+                        1,
+                        Instant.now(),
+                        Instant.now())));
+
+        HomeQueueDto queue = service().queue();
+        HomeQueueDto.BlockDto block = queue.blocks().stream()
+                .filter(candidate -> "data-and-surveys".equals(candidate.id()))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(block.items())
+                .anyMatch(item -> "import".equals(item.kind())
+                        && item.title().contains("Импорт «Сотрудники»: создано 2, обновлено 0"));
+        assertThat(block.count()).isEqualTo(block.items().size());
+    }
 }
+

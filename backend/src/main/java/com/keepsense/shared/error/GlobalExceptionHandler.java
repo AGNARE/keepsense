@@ -88,6 +88,20 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem(ApiErrorCode.NOT_FOUND, "Не найдено", request));
     }
 
+    /**
+     * Лимит multipart (FR-IMP-4): Tomcat/Spring обрывают разбор раньше контроллера.
+     * Без этого обработчика клиент получил бы 500 вместо 413 {@code IMPORT_TOO_LARGE}.
+     */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ProblemDetail> handleTooLarge(
+            org.springframework.web.multipart.MaxUploadSizeExceededException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(problem(
+                        ApiErrorCode.IMPORT_TOO_LARGE,
+                        "Файл больше 10 МБ. Разделите его на части — импорт ограничен 10 МБ и 50 000 строк",
+                        request));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ProblemDetail> handleUnexpected(Exception ex, HttpServletRequest request) {
         log.error("Unexpected error", ex);

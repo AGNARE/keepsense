@@ -37,4 +37,11 @@ public class TimeEntry extends BaseEntity {
 
     @Column(name = "task_id")
     private UUID taskId;
+
+    /**
+     * Внешний ключ идемпотентности импорта CSV (FR-IMP-3): повторная загрузка обновляет запись, а не дублирует её.
+     * Для записей, созданных в интерфейсе, остаётся {@code null}.
+     */
+    @Column(name = "external_id", length = 120)
+    private String externalId;
 }

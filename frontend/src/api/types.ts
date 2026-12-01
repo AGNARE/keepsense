@@ -586,15 +586,20 @@ export interface SurveyRoundDto {
   answered: boolean
 }
 
+export type OneOnOneStatus = 'PLANNED' | 'COMPLETED' | 'CANCELLED' | 'MISSED'
+
 export interface OneOnOneDto {
   id: string
   employeeId: string
   employeeName?: string
   organizerId: string
+  organizerName?: string
   scheduledAt: string
   topic?: string
-  status: 'PLANNED' | 'COMPLETED' | 'CANCELLED' | 'MISSED'
+  status: OneOnOneStatus
+  /** Заметки отдаются только автору встречи (FR-1ON1-4). */
   notes?: string
+  completedAt?: string
   lateConfirmed?: boolean
 }
 
@@ -713,4 +718,215 @@ export interface AuditEntryDto {
   objectId?: string
   details?: Record<string, unknown>
   ip?: string
+}
+
+/* -------------------------------- Опросы --------------------------------- */
+
+export type SurveyFrequency = 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY'
+export type SurveyGroupBy = 'org' | 'department' | 'team'
+
+export interface SurveyQuestionDto {
+  id: string
+  text: string
+}
+
+export interface SurveyAnswerDto {
+  questionId: string
+  value: number
+}
+
+/**
+ * `GET /surveys/current`. Контракт отдаёт открытый раунд конвертом (`round`) либо плоскими полями —
+ * хук нормализует оба варианта, чтобы клиент не зависел от сборки бэкенда.
+ */
+export interface SurveyCurrentDto {
+  roundId: string
+  opensAt?: string | null
+  closesAt?: string | null
+  templateVersion?: number
+  noticeText: string
+  questions: SurveyQuestionDto[]
+  answered: boolean
+  draft?: boolean
+  answers: SurveyAnswerDto[]
+}
+
+export interface SurveySubmitInput {
+  answers: SurveyAnswerDto[]
+  draft?: boolean
+}
+
+export interface SurveySubmitResultDto {
+  answered: boolean
+  draft: boolean
+  submittedAt?: string
+}
+
+export interface SurveyQuestionAverageDto {
+  questionId: string
+  text?: string | null
+  average: number | null
+}
+
+export interface SurveyRoundPointDto {
+  roundId?: string
+  opensAt?: string | null
+  averageIndex: number | null
+}
+
+export interface SurveyGroupDto {
+  id?: string
+  name: string
+  respondents: number
+  invited: number
+  /** Доля ответивших 0..1. */
+  responseRate: number | null
+  /** Средний индекс по шкале 1–5. */
+  averageIndex: number | null
+  questions?: SurveyQuestionAverageDto[]
+  dynamics?: SurveyRoundPointDto[]
+}
+
+export interface SurveyHiddenGroupDto {
+  name: string
+  reason: string
+}
+
+export interface SurveyResultsDto {
+  roundId?: string | null
+  opensAt?: string | null
+  groupBy?: string
+  minGroupSize?: number
+  groups: SurveyGroupDto[]
+  hidden: SurveyHiddenGroupDto[]
+}
+
+export interface SurveyTemplateDto {
+  version: number
+  noticeText: string
+  questions: SurveyQuestionDto[]
+}
+
+export interface SurveyScheduleDto {
+  frequency: SurveyFrequency
+  /** 1 — понедельник … 7 — воскресенье. */
+  weekday: number
+  windowDays: number
+  enabled: boolean
+}
+
+/* ------------------------------ Настройки -------------------------------- */
+
+export interface RiskSettingsView {
+  lowThreshold: number
+  highThreshold: number
+  minCoverage: number
+  algorithm: string
+}
+
+export interface KpiSettingsView {
+  weightTime: number
+  weightReopen: number
+  weightRating: number
+}
+
+export interface RecoSettingsView {
+  kpiHigh: number
+  kpiMid: number
+}
+
+/** Доли и суммы сервер отдаёт строкой (`BigDecimal`), чтобы не терять точность. */
+export interface RewardsSettingsView {
+  levelSPct: string | number
+  levelMPct: string | number
+  levelLPct: string | number
+  maxBonusPct: string | number
+  retentionMultiplier: string | number
+  hrApprovalLimit: string | number
+}
+
+export interface ActionsSettingsView {
+  slaReminderHours: number
+  slaEscalationBusinessDays: number
+}
+
+export interface SurveysSettingsView {
+  minGroupSize: number
+}
+
+export interface SettingsResponse {
+  /** Плоская карта `ключ → значение`; значения — скаляры (`string`/`number`/`boolean`). */
+  values: Record<string, unknown>
+  risk: RiskSettingsView
+  kpi: KpiSettingsView
+  reco: RecoSettingsView
+  rewards: RewardsSettingsView
+  actions: ActionsSettingsView
+  surveys: SurveysSettingsView
+}
+
+export interface UpdateOrgInput {
+  name: string
+  currency: string
+  timezone: string
+  workDaysMask?: number
+  workHoursPerDay?: number
+}
+
+export interface HolidayDto {
+  id: string
+  date: string
+  name?: string | null
+}
+
+/* -------------------------------- Метрики -------------------------------- */
+
+/** Метрика D-101: `value` — число, доля или карта; `note` объясняет пустое значение. */
+export interface MetricDto {
+  id: string
+  title: string
+  value: unknown
+  unit?: string | null
+  details?: Record<string, unknown> | null
+  note?: string | null
+}
+
+export interface MetricsResponse {
+  from?: string | null
+  to?: string | null
+  metrics: MetricDto[]
+}
+
+/* --------------------------------- Импорт -------------------------------- */
+
+export type ImportStatus = 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED'
+
+export interface ImportRowError {
+  row: number
+  column?: string | null
+  message: string
+}
+
+/** Нормализованный пробный прогон: «создать / обновить / пропустить / ошибки». */
+export interface ImportDryRunResult {
+  total: number
+  created: number
+  updated: number
+  skipped: number
+  errors: ImportRowError[]
+}
+
+export interface ImportJobDetailDto extends ImportJobDto {
+  errors?: ImportRowError[]
+}
+
+/** Прогресс массового пересчёта риска (`GET /risk/jobs/{jobId}`). */
+export interface RecalcJobDto {
+  id: string
+  status: ImportStatus
+  total: number
+  processed: number
+  failed: number
+  createdAt?: string | null
+  finishedAt?: string | null
 }

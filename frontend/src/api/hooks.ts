@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError, request } from '@/api/client'
+import { ApiError, downloadFile, request, uploadFile } from '@/api/client'
 import type {
   AbsenceDto,
   ActionDetailResponse,
@@ -16,13 +16,18 @@ import type {
   DepartmentDto,
   EmployeeDto,
   EmployeeListParams,
+  HolidayDto,
   HomeQueueResponse,
   HrActionDto,
+  ImportDryRunResult,
+  ImportJobDetailDto,
   ImportJobDto,
   InviteUserInput,
   InviteUserResponse,
   LinkResponse,
   MeResponse,
+  MetricDto,
+  MetricsResponse,
   ModelCard,
   NotificationDto,
   OneOnOneDto,
@@ -31,6 +36,7 @@ import type {
   PageResponse,
   ProjectDto,
   RatingDto,
+  RecalcJobDto,
   RecommendationView,
   RiskCardResponse,
   RiskRadarResponse,
@@ -38,14 +44,23 @@ import type {
   Role,
   SaveRatingsInput,
   SaveTimeEntryInput,
+  SettingsResponse,
   SignalSnapshotView,
   SimulateResponse,
-  SurveyRoundDto,
+  SurveyCurrentDto,
+  SurveyGroupDto,
+  SurveyHiddenGroupDto,
+  SurveyResultsDto,
+  SurveyScheduleDto,
+  SurveySubmitInput,
+  SurveySubmitResultDto,
+  SurveyTemplateDto,
   TaskDetailResponse,
   TaskDto,
   TaskStatus,
   TimeEntryDto,
   TimelineResponse,
+  UpdateOrgInput,
   UpdateTaskInput,
   UpdateTimeEntryInput,
   UserDto,
@@ -83,9 +98,17 @@ export const keys = {
   notifications: ['notifications'] as const,
   models: ['models'] as const,
   surveys: ['surveys'] as const,
+  surveyTemplate: ['surveys', 'template'] as const,
+  surveySchedule: ['surveys', 'schedule'] as const,
+  surveyResults: (params: Record<string, unknown>) => ['surveys', 'results', params] as const,
   oneOnOnes: (params: Record<string, unknown>) => ['one-on-ones', params] as const,
   audit: (params: Record<string, unknown>) => ['audit', params] as const,
   imports: ['imports'] as const,
+  importJob: (id: string) => ['imports', id] as const,
+  metrics: (params: Record<string, unknown>) => ['metrics', 'product', params] as const,
+  settings: ['settings'] as const,
+  holidays: (year: number | null) => ['holidays', year ?? 'all'] as const,
+  riskJob: (id: string) => ['risk', 'job', id] as const,
 }
 
 type QueryParams = Record<string, unknown>
@@ -728,32 +751,365 @@ export function useSelectModel() {
 
 /* ------------------------- Опросы и встречи ----------------------------- */
 
-export function useCurrentSurvey() {
+interface RawSurveyRound {
+  id?: string
+  opensAt?: string
+  closesAt?: string
+  templateVersion?: number
+  noticeText?: string
+  questions?: { id: string; text: string }[]
+}
+
+interface RawSurveyCurrent {
+  round?: RawSurveyRound | null
+  roundId?: string | null
+  opensAt?: string | null
+  closesAt?: string | null
+  templateVersion?: number
+  noticeText?: string
+  questions?: { id: string; text: string }[]
+  answered?: boolean
+  draft?: boolean
+  answers?: { questionId: string; value: number }[]
+}
+
+/**
+ * Приводит ответ `GET /surveys/current` к одному виду: открытый раунд приходит либо конвертом `round`,
+ * либо плоскими полями (контракт M5 фиксировал оба варианта).
+ */
+export function normalizeSurveyCurrent(raw: RawSurveyCurrent | null | undefined): SurveyCurrentDto | null {
+  if (!raw) return null
+  const round = raw.round ?? null
+  const roundId = raw.roundId ?? round?.id ?? null
+  if (!roundId) return null
+  return {
+    roundId,
+    opensAt: raw.opensAt ?? round?.opensAt ?? null,
+    closesAt: raw.closesAt ?? round?.closesAt ?? null,
+    templateVersion: raw.templateVersion ?? round?.templateVersion,
+    noticeText: raw.noticeText ?? round?.noticeText ?? '',
+    questions: raw.questions ?? round?.questions ?? [],
+    answered: Boolean(raw.answered),
+    draft: Boolean(raw.draft),
+    answers: raw.answers ?? [],
+  }
+}
+
+export function useCurrentSurvey(enabled = true) {
   return useQuery({
     queryKey: ['surveys', 'current'],
-    queryFn: () => request<SurveyRoundDto | null>('/surveys/current'),
+    queryFn: () => request<RawSurveyCurrent | null>('/surveys/current').then(normalizeSurveyCurrent),
+    enabled,
     retry: false,
   })
 }
 
+export function useSubmitSurvey(roundId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: SurveySubmitInput) =>
+      request<SurveySubmitResultDto>(`/surveys/${roundId}/answers`, { method: 'POST', body: input }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.surveys }),
+  })
+}
+
+interface RawSurveyResults {
+  roundId?: string | null
+  opensAt?: string | null
+  groupBy?: string
+  minGroupSize?: number
+  groups?: SurveyGroupDto[]
+  hidden?: SurveyHiddenGroupDto[]
+}
+
+function normalizeSurveyResults(raw: RawSurveyResults | null | undefined): SurveyResultsDto {
+  return {
+    roundId: raw?.roundId ?? null,
+    opensAt: raw?.opensAt ?? null,
+    groupBy: raw?.groupBy,
+    minGroupSize: raw?.minGroupSize,
+    groups: raw?.groups ?? [],
+    hidden: raw?.hidden ?? [],
+  }
+}
+
+export function useSurveyResults(params: QueryParams = {}, enabled = true) {
+  return useQuery({
+    queryKey: keys.surveyResults(params),
+    queryFn: () => request<RawSurveyResults>(`/surveys/results${toQuery(params)}`).then(normalizeSurveyResults),
+    enabled,
+    retry: false,
+  })
+}
+
+export function useSurveyTemplate(enabled = true) {
+  return useQuery({
+    queryKey: keys.surveyTemplate,
+    queryFn: () => request<SurveyTemplateDto>('/surveys/template'),
+    enabled,
+    retry: false,
+  })
+}
+
+export function useSaveSurveyTemplate() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { questions: { id: string; text: string }[]; noticeText: string }) =>
+      request<SurveyTemplateDto>('/surveys/template', { method: 'PUT', body }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.surveys }),
+  })
+}
+
+export function useSurveySchedule(enabled = true) {
+  return useQuery({
+    queryKey: keys.surveySchedule,
+    queryFn: () => request<SurveyScheduleDto>('/surveys/schedule'),
+    enabled,
+    retry: false,
+  })
+}
+
+export function useSaveSurveySchedule() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: Partial<SurveyScheduleDto>) =>
+      request<SurveyScheduleDto>('/surveys/schedule', { method: 'PUT', body }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.surveys }),
+  })
+}
+
+/** Список встреч: бэкенд отдаёт массив, конверт `{items}` тоже принимаем. */
 export function useOneOnOnes(params: QueryParams = {}) {
   return useQuery({
     queryKey: keys.oneOnOnes(params),
-    queryFn: () => request<PageResponse<OneOnOneDto>>(`/one-on-ones${toQuery(params)}`),
+    queryFn: () =>
+      request<PageResponse<OneOnOneDto> | OneOnOneDto[]>(`/one-on-ones${toQuery(params)}`).then(asPage),
+    placeholderData: (previous) => previous,
+  })
+}
+
+export function useCreateOneOnOne() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { employeeId: string; scheduledAt: string; topic?: string }) =>
+      request<OneOnOneDto>('/one-on-ones', { method: 'POST', body }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['one-on-ones'] }),
+  })
+}
+
+export function useCompleteOneOnOne(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { notes?: string }) =>
+      request<OneOnOneDto>(`/one-on-ones/${id}/complete`, { method: 'POST', body }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['one-on-ones'] })
+      queryClient.invalidateQueries({ queryKey: keys.queue })
+    },
+  })
+}
+
+export function useCancelOneOnOne(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { comment?: string }) =>
+      request<OneOnOneDto>(`/one-on-ones/${id}/cancel`, { method: 'POST', body }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['one-on-ones'] }),
+  })
+}
+
+export function useUpdateOneOnOne(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { topic?: string; scheduledAt?: string; notes?: string }) =>
+      request<OneOnOneDto>(`/one-on-ones/${id}`, { method: 'PATCH', body }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['one-on-ones'] }),
+  })
+}
+
+/* -------------------------------- Метрики -------------------------------- */
+
+/** `GET /metrics/product` (D-101). Окно — `from`/`to`, пустые метрики приходят с `note`. */
+export function useProductMetrics(params: QueryParams = {}, enabled = true) {
+  return useQuery({
+    queryKey: keys.metrics(params),
+    queryFn: async (): Promise<{ from?: string | null; to?: string | null; metrics: MetricDto[] }> => {
+      const payload = await request<MetricsResponse | MetricDto[]>(`/metrics/product${toQuery(params)}`)
+      if (Array.isArray(payload)) return { metrics: payload }
+      return { from: payload?.from, to: payload?.to, metrics: payload?.metrics ?? [] }
+    },
+    enabled,
+    retry: false,
+  })
+}
+
+/* ------------------------------- Настройки ------------------------------- */
+
+export function useSettings(enabled = true) {
+  return useQuery({
+    queryKey: keys.settings,
+    queryFn: () => request<SettingsResponse>('/settings'),
+    enabled,
+    retry: false,
+  })
+}
+
+export function useUpdateSetting() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ key, value }: { key: string; value: string | number | boolean }) =>
+      request<SettingsResponse>(`/settings/${encodeURIComponent(key)}`, { method: 'PUT', body: { value } }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(keys.settings, data)
+      queryClient.invalidateQueries({ queryKey: keys.me })
+    },
+  })
+}
+
+export function useUpdateOrg() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: UpdateOrgInput) => request<OrgDto>('/org', { method: 'PATCH', body }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(keys.org, data)
+      queryClient.invalidateQueries({ queryKey: keys.me })
+    },
+  })
+}
+
+export function useHolidays(year: number | null, enabled = true) {
+  return useQuery({
+    queryKey: keys.holidays(year),
+    queryFn: () => request<HolidayDto[]>(`/calendar/holidays${toQuery({ year })}`),
+    enabled,
+    retry: false,
+  })
+}
+
+export function useAddHoliday() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { date: string; name?: string }) =>
+      request<HolidayDto>('/calendar/holidays', { method: 'POST', body }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['holidays'] }),
+  })
+}
+
+export function useDeleteHoliday() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => request<void>(`/calendar/holidays/${id}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['holidays'] }),
+  })
+}
+
+/** Прогресс пересчёта после смены порогов или алгоритма (`GET /risk/jobs/{jobId}`). */
+export function useRiskJob(jobId: string | null) {
+  return useQuery({
+    queryKey: keys.riskJob(jobId ?? ''),
+    queryFn: () => request<RecalcJobDto>(`/risk/jobs/${jobId}`),
+    enabled: Boolean(jobId),
+    retry: false,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status
+      return status === 'QUEUED' || status === 'RUNNING' ? 2000 : false
+    },
+  })
+}
+
+/* -------------------------------- Импорт --------------------------------- */
+
+export function downloadImportTemplate(entity: string): Promise<void> {
+  return downloadFile(`/imports/templates/${entity}`, `${entity}-template.csv`)
+}
+
+export function downloadImportReport(jobId: string): Promise<void> {
+  return downloadFile(`/imports/${jobId}/report`, `import-${jobId}-errors.csv`)
+}
+
+interface RawDryRun {
+  total?: number
+  created?: number
+  createdCount?: number
+  createCount?: number
+  updated?: number
+  updatedCount?: number
+  updateCount?: number
+  skipped?: number
+  skippedCount?: number
+  skipCount?: number
+  errorCount?: number
+  errors?: { row?: number; line?: number; column?: string | null; field?: string | null; message?: string; reason?: string }[]
+}
+
+/** Пробный прогон: принимает разные имена счётчиков, чтобы клиент не зависел от сборки бэкенда. */
+export function normalizeDryRun(raw: RawDryRun | null | undefined): ImportDryRunResult {
+  const created = raw?.created ?? raw?.createdCount ?? raw?.createCount ?? 0
+  const updated = raw?.updated ?? raw?.updatedCount ?? raw?.updateCount ?? 0
+  const skipped = raw?.skipped ?? raw?.skippedCount ?? raw?.skipCount ?? 0
+  const errors = (raw?.errors ?? []).map((error) => ({
+    row: error.row ?? error.line ?? 0,
+    column: error.column ?? error.field ?? null,
+    message: error.message ?? error.reason ?? 'Строка не прошла проверку',
+  }))
+  return {
+    total: raw?.total ?? created + updated + skipped + errors.length,
+    created,
+    updated,
+    skipped,
+    errors,
+  }
+}
+
+export function useImportDryRun(entity: string) {
+  return useMutation({
+    mutationFn: (file: File) =>
+      uploadFile<RawDryRun>(`/imports/${entity}/dry-run`, file).then(normalizeDryRun),
+  })
+}
+
+export function useRunImport(entity: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (file: File) => uploadFile<ImportJobDto>(`/imports/${entity}`, file),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.imports }),
+  })
+}
+
+export function useImportJob(jobId: string | null) {
+  return useQuery({
+    queryKey: keys.importJob(jobId ?? ''),
+    queryFn: () => request<ImportJobDetailDto>(`/imports/${jobId}`),
+    enabled: Boolean(jobId),
+    retry: false,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status
+      return status === 'QUEUED' || status === 'RUNNING' ? 1500 : false
+    },
   })
 }
 
 /* -------------------------------- Прочее -------------------------------- */
 
-export function useAudit(params: QueryParams = {}) {
+export function useAudit(params: QueryParams = {}, enabled = true) {
   return useQuery({
     queryKey: keys.audit(params),
-    queryFn: () => request<PageResponse<AuditEntryDto>>(`/audit${toQuery(params)}`),
+    queryFn: () =>
+      request<PageResponse<AuditEntryDto> | AuditEntryDto[]>(`/audit${toQuery(params)}`).then(asPage),
+    enabled,
+    placeholderData: (previous) => previous,
   })
 }
 
-export function useImports() {
-  return useQuery({ queryKey: keys.imports, queryFn: () => request<ImportJobDto[]>('/imports') })
+/** История импортов: массив или конверт `{items}`. */
+export function useImports(enabled = true) {
+  return useQuery({
+    queryKey: keys.imports,
+    queryFn: () =>
+      request<PageResponse<ImportJobDto> | ImportJobDto[]>('/imports').then(asPage),
+    enabled,
+    retry: false,
+  })
 }
 
 export function useRefreshMe() {

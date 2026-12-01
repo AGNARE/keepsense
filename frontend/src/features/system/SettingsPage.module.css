@@ -1,0 +1,146 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.settingRow {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.1fr) minmax(150px, 220px) minmax(200px, 1.4fr) max-content;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settingRow:last-child {
+  border-bottom: none;
+}
+
+.settingLabel {
+  font-weight: 600;
+  font-size: 13.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settingHint {
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 400;
+}
+
+.settingDefault {
+  color: var(--ink-soft);
+  font-size: 11.5px;
+}
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.saved {
+  color: var(--ok);
+  font-size: 12px;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+
+.checkboxRow {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.weekdays {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.holidayForm {
+  display: grid;
+  grid-template-columns: minmax(150px, 200px) minmax(160px, 1fr) max-content;
+  gap: 10px;
+  align-items: end;
+}
+
+.holidayList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.holidayItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.holidayItem:last-child {
+  border-bottom: none;
+}
+
+.job {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.weightSum {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.weightSumBad {
+  color: var(--danger);
+}
+
+@media (max-width: 900px) {
+  .settingRow {
+    grid-template-columns: 1fr;
+  }
+
+  .holidayForm {
+    grid-template-columns: 1fr;
+  }
+}

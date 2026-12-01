@@ -101,7 +101,22 @@
 | GET | `/metrics/product`, `/metrics/business` | P:metrics.read | метрики |
 | POST | `/events` | A | клиентская аналитика (до 50 событий) |
 | GET | `/audit` | P:audit.read | журнал с фильтрами |
-| GET | `/imports/templates/{entity}`, `POST /imports/{entity}/dry-run`, `POST /imports/{entity}`, `GET /imports...` | P:import.run | CSV-импорт |
+
+## Импорт CSV (этап M6)
+
+| Метод | Путь | Доступ | Назначение |
+|---|---|---|---|
+| GET | `/imports/templates/{entity}` | P:import.run | шаблон (`text/csv; charset=utf-8` с BOM); `entity` — `employees`, `tasks`, `time_entries`, `absences` |
+| POST | `/imports/{entity}/dry-run` | P:import.run + P:<write сущности> | пробный прогон (multipart `file`): `{total, created, updated, skipped, errors[{row,column,message}], columns[], unmappedColumns[]}`, ничего не пишет |
+| POST | `/imports/{entity}`?failFast=false | P:import.run + P:<write сущности> | применение (multipart `file`) → `202` карточка задачи + `jobId`; статусы `QUEUED/RUNNING/DONE/FAILED`, прогресс в `import_job` |
+| GET | `/imports` | P:import.run | история импортов (конверт `{items,page,size,total}`) |
+| GET | `/imports/{id}` | P:import.run | карточка: `entity`, `status`, `total`, `createdCount`, `updatedCount`, `skippedCount`, `errorCount`, `progress`, даты и первые 50 ошибок в `errors[]` |
+| GET | `/imports/{id}/report` | P:import.run | CSV ошибок (`Строка,Колонка,Ошибка`, BOM); это отчёт импорта, а не экспорт данных |
+
+Права по сущности: `employees` → `employee.write` (+ `salary.read` при колонке «Оклад»), `tasks` → `task.write`,
+`time_entries` → `timeentry.write`, `absences` → `absence.write`. Ключ идемпотентности — `external_id`
+(у сотрудников также e-mail). Лимиты: 10 МБ (`413 IMPORT_TOO_LARGE`), 50 000 строк, UTF-8, разделитель `,`/`;`,
+даты `YYYY-MM-DD`/`DD.MM.YYYY`; неверный формат — `400 IMPORT_INVALID_FORMAT`.
 
 ## Коды ошибок
 

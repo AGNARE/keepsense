@@ -19,6 +19,9 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
 
     Optional<Task> findByIdAndOrganizationId(UUID id, UUID organizationId);
 
+    /** Импорт CSV (FR-IMP-3): поиск задачи по внешнему ключу в рамках организации. */
+    Optional<Task> findByOrganizationIdAndExternalId(UUID organizationId, String externalId);
+
     List<Task> findByOrganizationIdAndIdIn(UUID organizationId, Collection<UUID> ids);
 
     /** Колонки доски: задачи проекта без фильтра по статусу, фильтры доски (FR-PRJ-5). */

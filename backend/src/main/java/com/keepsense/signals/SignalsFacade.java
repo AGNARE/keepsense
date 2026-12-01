@@ -63,4 +63,49 @@ public interface SignalsFacade {
 
     /** Сумма часов сотрудника за день — блок «Часы за сегодня» (FR-HOME-1). */
     java.math.BigDecimal hoursOn(UUID organizationId, UUID employeeId, LocalDate date);
+
+    // ------------------------------------------------------------------
+    // Импорт CSV (FR-IMP-1…8). Как и в проектах, организация передаётся явно: импорт идёт
+    // в фоновом потоке, где SecurityContext отсутствует.
+    // ------------------------------------------------------------------
+
+    /** Текущее состояние записи часов — нужно, чтобы отличить создание от обновления и от «без изменений». */
+    record ImportedTimeEntryView(
+            UUID id,
+            UUID employeeId,
+            LocalDate date,
+            java.math.BigDecimal hours,
+            UUID taskId,
+            String source,
+            String externalId) {}
+
+    record ImportedTimeEntry(
+            UUID employeeId,
+            LocalDate date,
+            java.math.BigDecimal hours,
+            UUID taskId,
+            String source,
+            String externalId) {}
+
+    /** Запись часов по внешнему ключу, иначе по естественному ключу «сотрудник + дата + задача». */
+    Optional<ImportedTimeEntryView> findImportedTimeEntry(
+            UUID organizationId, String externalId, UUID employeeId, LocalDate date, UUID taskId);
+
+    UUID saveImportedTimeEntry(UUID organizationId, UUID existingId, ImportedTimeEntry entry);
+
+    record ImportedAbsenceView(
+            UUID id, UUID employeeId, LocalDate dateFrom, LocalDate dateTo, String type, String externalId) {}
+
+    record ImportedAbsence(
+            UUID employeeId, LocalDate dateFrom, LocalDate dateTo, String type, String externalId) {}
+
+    Optional<ImportedAbsenceView> findImportedAbsence(
+            UUID organizationId,
+            String externalId,
+            UUID employeeId,
+            LocalDate dateFrom,
+            LocalDate dateTo,
+            String type);
+
+    UUID saveImportedAbsence(UUID organizationId, UUID existingId, ImportedAbsence absence);
 }

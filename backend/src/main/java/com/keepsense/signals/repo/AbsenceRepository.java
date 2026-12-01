@@ -1,6 +1,7 @@
 package com.keepsense.signals.repo;
 
 import com.keepsense.signals.domain.Absence;
+import com.keepsense.signals.domain.AbsenceType;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -15,6 +16,13 @@ import org.springframework.data.repository.query.Param;
 public interface AbsenceRepository extends JpaRepository<Absence, UUID> {
 
     Optional<Absence> findByIdAndOrganizationId(UUID id, UUID organizationId);
+
+    /** Импорт CSV (FR-IMP-3): отсутствие по внешнему ключу. */
+    Optional<Absence> findByOrganizationIdAndExternalId(UUID organizationId, String externalId);
+
+    /** Импорт без внешнего ключа: идемпотентность по «сотрудник + период + тип». */
+    Optional<Absence> findFirstByOrganizationIdAndEmployeeIdAndDateFromAndDateToAndType(
+            UUID organizationId, UUID employeeId, LocalDate dateFrom, LocalDate dateTo, AbsenceType type);
 
     /** Отсутствия, пересекающиеся с интервалом {@code [from, to]}. */
     List<Absence> findByOrganizationIdAndEmployeeIdAndDateFromLessThanEqualAndDateToGreaterThanEqual(

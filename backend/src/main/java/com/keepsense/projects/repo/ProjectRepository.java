@@ -15,6 +15,9 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
 
     Optional<Project> findByIdAndOrganizationId(UUID id, UUID organizationId);
 
+    /** Задачам из CSV нужен проект по названию — регистр не важен, важен точный текст (FR-IMP-1). */
+    Optional<Project> findFirstByOrganizationIdAndNameIgnoreCase(UUID organizationId, String name);
+
     boolean existsByIdAndOwnerId(UUID id, UUID ownerId);
 
     /**

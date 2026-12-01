@@ -2,6 +2,7 @@ package com.keepsense.analytics.service;
 
 import com.keepsense.actions.ActionsFacade;
 import com.keepsense.analytics.api.HomeQueueDto;
+import com.keepsense.imports.ImportsFacade;
 import com.keepsense.oneonone.OneOnOneFacade;
 import com.keepsense.org.OrgFacade;
 import com.keepsense.projects.ProjectsFacade;
@@ -57,6 +58,7 @@ public class HomeQueueService implements QueueCountsPort {
     private final ProjectsFacade projectsFacade;
     private final SurveysFacade surveysFacade;
     private final OneOnOneFacade oneOnOneFacade;
+    private final ImportsFacade importsFacade;
     private final CurrentUserProvider currentUserProvider;
 
     public HomeQueueService(
@@ -67,6 +69,7 @@ public class HomeQueueService implements QueueCountsPort {
             ProjectsFacade projectsFacade,
             SurveysFacade surveysFacade,
             OneOnOneFacade oneOnOneFacade,
+            ImportsFacade importsFacade,
             CurrentUserProvider currentUserProvider) {
         this.orgFacade = orgFacade;
         this.riskFacade = riskFacade;
@@ -75,6 +78,7 @@ public class HomeQueueService implements QueueCountsPort {
         this.projectsFacade = projectsFacade;
         this.surveysFacade = surveysFacade;
         this.oneOnOneFacade = oneOnOneFacade;
+        this.importsFacade = importsFacade;
         this.currentUserProvider = currentUserProvider;
     }
 
@@ -191,17 +195,53 @@ public class HomeQueueService implements QueueCountsPort {
                         null));
             }
         }
-        // M6 заменит эту строку статусом реального импорта (см. DECISIONS D-501).
-        data.add(item(
-                "import",
-                "Импорт данных ещё не выполнялся",
-                "Сотрудники, задачи и часы загружаются из CSV",
-                "/system/import",
-                badge("Импорт", "neutral"),
-                null));
+        // Статус последнего импорта — реальная строка, а не обещание на будущее (M6, FR-IMP-8).
+        importsFacade.latest(ctx.orgId()).ifPresentOrElse(
+                job -> data.add(importItem(job, ctx)),
+                () -> data.add(item(
+                        "import",
+                        "Импортов ещё не было",
+                        "Сотрудники, задачи и часы загружаются из CSV",
+                        "/system/import",
+                        badge("Импорт", "neutral"),
+                        null)));
         blocks.add(block("data-and-surveys", "pulse", "Данные и опросы", "/system/import", data.size(), data));
         return blocks;
     }
+
+    /** Строка «Данные и опросы» про импорт: статус, итоги и ссылка на отчёт (FR-IMP-2, FR-IMP-8). */
+    private HomeQueueDto.ItemDto importItem(ImportsFacade.ImportJobSummary job, Ctx ctx) {
+        String link = "/system/import?job=" + job.id();
+        if ("DONE".equals(job.status())) {
+            String tone = job.errors() > 0 ? "warning" : "success";
+            return item(
+                    "import",
+                    "Импорт «" + job.entityTitle() + "»: создано " + job.created() + ", обновлено " + job.updated(),
+                    "ошибок " + job.errors() + " · файл " + job.fileName(),
+                    link,
+                    badge(job.errors() > 0 ? "С ошибками" : "Завершён", tone),
+                    job.finishedAt() == null ? null : LocalDate.ofInstant(job.finishedAt(), ctx.zone()).toString());
+        }
+        if ("FAILED".equals(job.status())) {
+            return item(
+                    "import",
+                    "Импорт «" + job.entityTitle() + "» не выполнен",
+                    "разберите отчёт об ошибках и загрузите файл снова",
+                    link,
+                    badge("Ошибка", "danger"),
+                    null);
+        }
+        int progress = job.total() <= 0 ? 0 : Math.min(100, Math.round(
+                (job.created() + job.updated() + job.skipped() + job.errors()) * 100f / job.total()));
+        return item(
+                "import",
+                "Импорт «" + job.entityTitle() + "»: " + progress + "%",
+                "файл " + job.fileName(),
+                link,
+                badge("QUEUED".equals(job.status()) ? "В очереди" : "Выполняется", "info"),
+                null);
+    }
+
 
     // ------------------------------------------------------------------ MANAGER
 

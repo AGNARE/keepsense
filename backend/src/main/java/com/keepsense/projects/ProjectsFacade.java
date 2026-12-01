@@ -56,4 +56,32 @@ public interface ProjectsFacade {
 
     /** Открытые задачи набора сотрудников — блок «Мои задачи» у руководителя (FR-HOME-1). */
     List<TaskInfo> openTasksFor(UUID organizationId, java.util.Collection<UUID> employeeIds);
+
+    // ------------------------------------------------------------------
+    // Импорт CSV (FR-IMP-1…8). Методы принимают organizationId явно: импорт выполняется
+    // асинхронно, вне HTTP-запроса, поэтому опираться на SecurityContext нельзя.
+    // ------------------------------------------------------------------
+
+    /** Проект по точному названию: задачам из CSV нужен существующий проект. */
+    Optional<ProjectInfo> findProjectByName(UUID organizationId, String name);
+
+    Optional<TaskInfo> findTaskByExternalId(UUID organizationId, String externalId);
+
+    /** Данные строки CSV для задачи. {@code state} — целевой статус, {@code completedOn} — дата завершения. */
+    record ImportedTask(
+            UUID projectId,
+            String title,
+            String description,
+            UUID assigneeId,
+            String priority,
+            BigDecimal estimateHours,
+            LocalDate plannedStart,
+            LocalDate dueDate,
+            TaskState state,
+            java.time.LocalDate completedOn,
+            String externalId) {}
+
+    TaskInfo createImportedTask(UUID organizationId, ImportedTask task);
+
+    TaskInfo updateImportedTask(UUID organizationId, UUID taskId, ImportedTask task);
 }

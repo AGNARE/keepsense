@@ -105,6 +105,14 @@ export function AppLayout() {
                 </span>
                 Мои данные
               </NavLink>
+              {has('action.read') ? (
+                <NavLink to="/me/rewards" className={styles.navLink}>
+                  <span className={styles.navIcon} aria-hidden>
+                    ★
+                  </span>
+                  Мои поощрения
+                </NavLink>
+              ) : null}
               <button
                 type="button"
                 className={styles.navLink}
