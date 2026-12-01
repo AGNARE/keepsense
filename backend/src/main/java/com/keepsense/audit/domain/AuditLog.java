@@ -23,7 +23,7 @@ public class AuditLog {
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id = UUID.randomUUID();
 
-    @Column(name = "organization_id", nullable = false, updatable = false)
+    @Column(name = "organization_id", updatable = false)
     private UUID organizationId;
 
     @Column(name = "at", nullable = false, updatable = false)

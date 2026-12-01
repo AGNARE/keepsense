@@ -52,10 +52,10 @@ public class AbsenceService {
         Page<Absence> page;
         if (employeeId != null) {
             accessPolicy.assertCanAccessEmployee(employeeId, Permission.ABSENCE_WRITE);
-            page = repository.searchByEmployee(user.organizationId(), employeeId, from, to, pageQuery.toPageable());
+            page = repository.searchByEmployee(user.organizationId(), employeeId, fromOrMin(from), toOrMax(to), pageQuery.toPageable());
         } else {
             Set<UUID> visible = accessPolicy.visibleEmployeeIds(Permission.ABSENCE_WRITE);
-            page = repository.searchByEmployees(user.organizationId(), visible, from, to, pageQuery.toPageable());
+            page = repository.searchByEmployees(user.organizationId(), visible, fromOrMin(from), toOrMax(to), pageQuery.toPageable());
         }
         List<AbsenceDto> items = mapper.toAbsenceDtos(user.organizationId(), page.getContent());
         return PageResponse.of(items, page.getNumber(), page.getSize(), page.getTotalElements());
@@ -117,4 +117,14 @@ public class AbsenceService {
         }
         return days;
     }
+
+    /** Пустая граница периода означает «без ограничения»: подставляем типобезопасные крайние даты. */
+    private static java.time.LocalDate fromOrMin(java.time.LocalDate value) {
+        return value == null ? java.time.LocalDate.of(1900, 1, 1) : value;
+    }
+
+    private static java.time.LocalDate toOrMax(java.time.LocalDate value) {
+        return value == null ? java.time.LocalDate.of(9999, 12, 31) : value;
+    }
+
 }

@@ -39,8 +39,8 @@ public interface TimeEntryRepository extends JpaRepository<TimeEntry, UUID> {
             select t from TimeEntry t
             where t.organizationId = :orgId
               and t.employeeId = :employeeId
-              and (:from is null or t.date >= :from)
-              and (:to is null or t.date <= :to)
+              and t.date >= :from
+              and t.date <= :to
             """)
     Page<TimeEntry> searchByEmployee(
             @Param("orgId") UUID organizationId,
@@ -53,8 +53,8 @@ public interface TimeEntryRepository extends JpaRepository<TimeEntry, UUID> {
             select t from TimeEntry t
             where t.organizationId = :orgId
               and t.employeeId in :employeeIds
-              and (:from is null or t.date >= :from)
-              and (:to is null or t.date <= :to)
+              and t.date >= :from
+              and t.date <= :to
             """)
     Page<TimeEntry> searchByEmployees(
             @Param("orgId") UUID organizationId,

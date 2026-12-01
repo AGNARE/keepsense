@@ -35,6 +35,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class TimeEntryService {
 
+    /** Пустая граница периода означает «без ограничения»: подставляем типобезопасные крайние даты. */
+    private static LocalDate fromOrMin(LocalDate value) {
+        return value == null ? LocalDate.of(1900, 1, 1) : value;
+    }
+
+    private static LocalDate toOrMax(LocalDate value) {
+        return value == null ? LocalDate.of(9999, 12, 31) : value;
+    }
+
     private static final BigDecimal MAX_HOURS = new BigDecimal("24");
 
     private final TimeEntryRepository repository;
@@ -70,10 +79,10 @@ public class TimeEntryService {
         Page<TimeEntry> page;
         if (employeeId != null) {
             accessPolicy.assertCanAccessEmployee(employeeId, Permission.TIMEENTRY_WRITE);
-            page = repository.searchByEmployee(user.organizationId(), employeeId, from, to, pageQuery.toPageable());
+            page = repository.searchByEmployee(user.organizationId(), employeeId, fromOrMin(from), toOrMax(to), pageQuery.toPageable());
         } else {
             Set<UUID> visible = accessPolicy.visibleEmployeeIds(Permission.TIMEENTRY_WRITE);
-            page = repository.searchByEmployees(user.organizationId(), visible, from, to, pageQuery.toPageable());
+            page = repository.searchByEmployees(user.organizationId(), visible, fromOrMin(from), toOrMax(to), pageQuery.toPageable());
         }
         List<TimeEntryDto> items = mapper.toTimeEntryDtos(user.organizationId(), page.getContent());
         return PageResponse.of(items, page.getNumber(), page.getSize(), page.getTotalElements());

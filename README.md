@@ -49,12 +49,44 @@ cd ../backend; cmd /c "mvnw.cmd -DskipTests package"
 # frontend/dist копируется в backend/src/main/resources/static/app на этапе сборки образа (deploy/Dockerfile)
 ```
 
+## Демо за 2 минуты (без ручного ввода данных)
+
+```powershell
+# ML-сервис
+cd ml; $env:ML_INTERNAL_TOKEN="dev-internal-token"; uv run uvicorn keepsense_ml.service.app:app --port 8001
+
+# Бэкенд в демо-профиле (встроенный PostgreSQL + автозаполнение после /setup)
+cd backend; $env:SERVER_PORT="8081"; $env:ML_BASE_URL="http://127.0.0.1:8001"; $env:ML_INTERNAL_TOKEN="dev-internal-token"
+cmd /c "mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=demo,dev"
+```
+
+Откройте `http://localhost:8081/app/setup`, создайте организацию (`owner@demo.test` / `Str0ngPassw0rd!`) —
+через ~10 секунд появятся 27 сотрудников, 4 проекта, 120 задач, действия, пульс и снимки риска.
+Дальше: «Моя очередь» → «Радар рисков» → карточка сотрудника → рекомендация → действие → результаты мер.
+
+Профиль `dev` без `demo` даёт пустую организацию — данные вводятся вручную или импортом CSV.
+
+## Как это выглядит
+
+Скриншоты сняты с работающего приложения на демо-данных (профиль `demo`), без мокапов.
+
+| Экран | Скриншот |
+|---|---|
+| «Моя очередь» владельца: KPI-полоса, решения, бюджет, результаты мер | ![Очередь владельца](docs/screenshots/01-queue-owner.png) |
+| Радар рисков: уровень, тренд, главный фактор, покрытие, рекомендация | ![Радар рисков](docs/screenshots/02-risk-radar.png) |
+| Карточка сотрудника: сигналы, факторы, покрытие, рекомендация | ![Сигналы](docs/screenshots/14-employee-signals.png) |
+| Действия: вкладки, статусы, суммы только по правам | ![Действия](docs/screenshots/03-actions.png) |
+| Модель: 4 алгоритма, метрики, происхождение данных | ![Модель](docs/screenshots/08-model.png) |
+| Пульс-опрос: шаблон, расписание, агрегаты с порогом группы | ![Опросы](docs/screenshots/12-surveys-manage.png) |
+| Импорт CSV: мастер из 3 шагов с dry-run | ![Импорт](docs/screenshots/09-import.png) |
+| Результаты мер: эффективность, группы сравнения, качество модели | ![Результаты](docs/screenshots/05-outcomes.png) |
+
 ## Тесты
 
 ```powershell
 cd backend;  cmd /c "mvnw.cmd -B verify"   # unit + интеграционные (встроенный PostgreSQL) + JaCoCo
 cd ml;       uv run pytest -q
-cd frontend; npm run test:run && npm run build
+cd frontend; npm run test:run && npm run build   # 64 теста
 ```
 
 ## Документация

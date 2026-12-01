@@ -50,9 +50,9 @@
 ## 3. Как запускать
 
 ```powershell
-cd backend;  cmd /c "mvnw.cmd -B verify"
-cd ml;       uv run pytest -q
-cd frontend; npm run test:run
+cd backend;  cmd /c "mvnw.cmd -B verify"   # 90 unit + 72 интеграционных
+cd ml;       uv run pytest -q                # 120 тестов
+cd frontend; npm run test:run             # 64 теста
 cd frontend; npx playwright test        # после npm run e2e:install
 ```
 

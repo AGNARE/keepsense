@@ -32,8 +32,8 @@ public interface AbsenceRepository extends JpaRepository<Absence, UUID> {
             select a from Absence a
             where a.organizationId = :orgId
               and a.employeeId = :employeeId
-              and (:from is null or a.dateTo >= :from)
-              and (:to is null or a.dateFrom <= :to)
+              and a.dateTo >= :from
+              and a.dateFrom <= :to
             """)
     Page<Absence> searchByEmployee(
             @Param("orgId") UUID organizationId,
@@ -46,8 +46,8 @@ public interface AbsenceRepository extends JpaRepository<Absence, UUID> {
             select a from Absence a
             where a.organizationId = :orgId
               and a.employeeId in :employeeIds
-              and (:from is null or a.dateTo >= :from)
-              and (:to is null or a.dateFrom <= :to)
+              and a.dateTo >= :from
+              and a.dateFrom <= :to
             """)
     Page<Absence> searchByEmployees(
             @Param("orgId") UUID organizationId,
