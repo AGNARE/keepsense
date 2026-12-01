@@ -100,6 +100,8 @@ public class DemoDataSeeder {
     private static final Logger log = LoggerFactory.getLogger(DemoDataSeeder.class);
     private static final String DEMO_EMAIL_DOMAIN = "@demo.keepsense.local";
     private static final long SEED = 42L;
+    /** Пароль всех демонстрационных учётных записей (документирован в README). */
+    private static final String DEMO_PASSWORD = "Str0ngPassw0rd!";
     private static final int DAYS_BACK = 60;
 
     private static final List<String> NAMES = List.of(
@@ -135,6 +137,8 @@ public class DemoDataSeeder {
     private final ExitEventRepository exits;
     private final com.keepsense.settings.SettingsFacade settingsFacade;
     private final ObjectMapper objectMapper;
+    private final com.keepsense.identity.repo.UserRepository users;
+    private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
     private boolean seeding;
     private boolean done;
@@ -159,7 +163,9 @@ public class DemoDataSeeder {
             BudgetRepository budgets,
             ExitEventRepository exits,
             com.keepsense.settings.SettingsFacade settingsFacade,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            com.keepsense.identity.repo.UserRepository users,
+            org.springframework.security.crypto.password.PasswordEncoder passwordEncoder) {
         this.orgFacade = orgFacade;
         this.riskFacade = riskFacade;
         this.identityFacade = identityFacade;
@@ -180,6 +186,8 @@ public class DemoDataSeeder {
         this.exits = exits;
         this.settingsFacade = settingsFacade;
         this.objectMapper = objectMapper;
+        this.users = users;
+        this.passwordEncoder = passwordEncoder;
     }
 
     /**
@@ -236,6 +244,55 @@ public class DemoDataSeeder {
 
     // ------------------------------------------------------------------ сценарий
 
+    /**
+     * Демо-учётки: владелец (создаётся через /setup), HR, руководитель и сотрудник — чтобы можно было показать
+     * все четыре роли. Пароль один, документирован в README; в продакшене профиль demo выключен.
+     */
+    private void seedDemoAccounts(
+            UUID organizationId,
+            UUID ownerEmployeeId,
+            OrgFacade.EmployeeInfo manager,
+            OrgFacade.EmployeeInfo employee) {
+        createDemoUser(organizationId, ownerEmployeeId, "owner@demo.test", Role.OWNER);
+        OrgFacade.EmployeeInfo hr = createEmployee(
+                organizationId,
+                "Мария HR",
+                "hr@demo.test",
+                null,
+                "HR-менеджер",
+                Grade.SENIOR,
+                ownerEmployeeId,
+                LocalDate.now().minusMonths(30),
+                new BigDecimal("95000.00"),
+                "DEMO-HR");
+        createDemoUser(organizationId, hr.id(), "hr@demo.test", Role.HR);
+        if (manager != null) {
+            createDemoUser(organizationId, manager.id(), "manager@demo.test", Role.MANAGER);
+        }
+        if (employee != null) {
+            createDemoUser(organizationId, employee.id(), "employee@demo.test", Role.EMPLOYEE);
+        }
+        log.info("Демо-учётки: owner@demo.test (OWNER), hr@demo.test (HR), manager@demo.test (MANAGER), "
+                + "employee@demo.test (EMPLOYEE); пароль {}", DEMO_PASSWORD);
+    }
+
+    private void createDemoUser(UUID organizationId, UUID employeeId, String email, Role role) {
+        if (employeeId == null) {
+            return;
+        }
+        if (users.findByOrganizationIdAndEmailIgnoreCase(organizationId, email).isPresent()
+                || users.findByEmployeeId(employeeId).isPresent()) {
+            return;
+        }
+        com.keepsense.identity.domain.User user = new com.keepsense.identity.domain.User();
+        user.setOrganizationId(organizationId);
+        user.setEmployeeId(employeeId);
+        user.setEmail(email);
+        user.setRole(role);
+        user.setStatus(com.keepsense.identity.domain.UserStatus.ACTIVE);
+        user.setPasswordHash(passwordEncoder.encode(DEMO_PASSWORD));
+        users.save(user);
+    }
     private void seed(OrgFacade.OrgInfo organization, OrgFacade.EmployeeInfo owner) {
         UUID organizationId = organization.id();
         ZoneId zone = ZoneId.of(organization.timezone());
@@ -250,6 +307,7 @@ public class DemoDataSeeder {
         List<OrgFacade.DepartmentInfo> departments = List.of(development, sales, support);
 
         List<OrgFacade.EmployeeInfo> active = new ArrayList<>();
+        OrgFacade.EmployeeInfo demoEmployee = null;
         Map<UUID, OrgFacade.EmployeeInfo> managers = new LinkedHashMap<>();
         List<String> names = new ArrayList<>(NAMES);
         int nameIndex = 0;
@@ -299,6 +357,9 @@ public class DemoDataSeeder {
                         salary(grade, random, lowSalary),
                         "DEMO-EMP-" + (100 + nameIndex));
                 active.add(employee);
+                if (young) {
+                    demoEmployee = employee;
+                }
             }
         }
 
@@ -328,6 +389,9 @@ public class DemoDataSeeder {
             exit.setRiskLevel90dBefore(index == 0 ? "HIGH" : "MEDIUM");
             exits.save(exit);
         }
+
+        // Демонстрационные учётные записи по одной на роль: без них сценарии S2 и S7 не показать.
+        seedDemoAccounts(organizationId, ownerEmployeeId, managers.get(development.id()), demoEmployee);
 
         // Проекты: 4, владельцы — руководители подразделений.
         List<Project> projectsList = List.of(
@@ -534,6 +598,15 @@ public class DemoDataSeeder {
                 objectMapper.getNodeFactory().numberNode(24),
                 actorUserId);
         log.info("Демо: пороги риска выставлены 14/24, чтобы в радаре были HIGH и MEDIUM");
+
+        // Лимит утверждения HR снижен, чтобы сценарий S3 («премия уходит владельцу») был виден сразу.
+        if (settingsFacade.rewards(organizationId).hrApprovalLimit().compareTo(new BigDecimal("20000")) == 0) {
+            settingsFacade.update(
+                    organizationId,
+                    com.keepsense.settings.service.SettingsService.REWARD_HR_LIMIT,
+                    objectMapper.getNodeFactory().numberNode(10000),
+                    actorUserId);
+        }
     }
 
     // ------------------------------------------------------------------ сотрудники
@@ -690,7 +763,9 @@ public class DemoDataSeeder {
         planned.add(action(organizationId, active.get(5).id(), ActionType.BONUS, null, "Премия за результат",
                 "Высокий вклад в релиз: предложить премию уровня S", actorUserId, responsible, today.plusDays(10),
                 ActionStatus.PROPOSED, RewardLevel.S, amount(active.get(5), 5), currency, null));
-        planned.add(action(organizationId, active.get(7).id(), ActionType.RETENTION_MEASURE,
+        planned.add(action(organizationId, active.get(1).id(), ActionType.BONUS, null, "Премия уровня L",
+                "Удержать ключевого руководителя подразделения: предложение выше лимита HR", actorUserId, responsible,
+                today.plusDays(12), ActionStatus.PROPOSED, RewardLevel.L, amount(active.get(1), 15), currency, null));        planned.add(action(organizationId, active.get(7).id(), ActionType.RETENTION_MEASURE,
                 types.get("ONE_ON_ONE_PERSPECTIVES"), "Разговор о перспективах",
                 "Обсудить развитие и следующую роль", actorUserId, responsible, today.plusDays(7),
                 ActionStatus.APPROVED, null, null, currency, null));
