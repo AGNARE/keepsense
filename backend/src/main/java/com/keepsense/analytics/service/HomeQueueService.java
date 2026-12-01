@@ -713,7 +713,10 @@ public class HomeQueueService implements QueueCountsPort {
 
     private static String money(BigDecimal value, String currency) {
         BigDecimal amount = value == null ? BigDecimal.ZERO : value;
-        return amount.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + " " + (currency == null ? "" : currency);
+        // Группировка разрядов как в интерфейсе: «1 377 487,12 KGS», а не «1377487.12 KGS».
+        java.text.DecimalFormat format = new java.text.DecimalFormat(
+                "#,##0.00", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.forLanguageTag("ru")));
+        return format.format(amount) + " " + (currency == null ? "" : currency);
     }
 
     private static String percent(long part, long total) {
