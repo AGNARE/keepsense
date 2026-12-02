@@ -1,4 +1,4 @@
-node_modules/
+﻿node_modules/
 dist/
 target/
 *.log
@@ -22,3 +22,11 @@ backend/target/
 *.zip
 .pnpm-store/
 coverage/
+
+# отчёт и его артефакты
+docs/report/_pages/
+docs/report/*.doc
+docs/report/*.docx
+docs/report/build_all.py
+docs/_pptx_images/
+docs/_*.json

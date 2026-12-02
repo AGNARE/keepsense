@@ -1,0 +1,293 @@
+
+	
+COCOMO II - Constructive Cost Model
+	
+Monte Carlo Risk 
+On
+Off
+
+Auto Calculate 
+On
+Off
+
+Software Size                Sizing Method 
+Source Lines of Code
+Function Points
+
+
+
+
+
+	SLOC	 % Design Modified	% Code Modified	% Integration Required	Assessment and Assimilation
+(0% - 8%)	 Software Understanding
+(0% - 50%)	
+Unfamiliarity
+(0-1)
+
+New
+	
+	
+	
+	
+	
+	
+	
+
+Reused
+	
+	
+	
+	
+
+
+	
+
+
+	
+	
+
+Modified
+	
+	
+
+
+	
+
+
+	
+
+
+	
+
+
+	
+
+
+	
+
+
+
+	
+ Software Scale Drivers
+Precedentedness	
+Very Low
+Low
+Nominal
+High
+Very High
+Extra High
+
+Development Flexibility	
+Very Low
+Low
+Nominal
+High
+Very High
+Extra High
+
+
+Software Cost Drivers
+Product
+Required Software Reliability	
+Very Low
+Low
+Nominal
+High
+Very High
+
+Data Base Size	
+Low
+Nominal
+High
+Very High
+
+Product Complexity	
+Very Low
+Low
+Nominal
+High
+Very High
+Extra High
+
+Developed for Reusability	
+Low
+Nominal
+High
+Very High
+Extra High
+
+Documentation Match to Lifecycle Needs	
+Very Low
+Low
+Nominal
+High
+Very High
+
+ 
+ 
+	
+Architecture / Risk Resolution	
+Very Low
+Low
+Nominal
+High
+Very High
+Extra High
+
+Team Cohesion	
+Very Low
+Low
+Nominal
+High
+Very High
+Extra High
+
+ 
+
+
+Personnel
+Analyst Capability	
+Very Low
+Low
+Nominal
+High
+Very High
+
+Programmer Capability	
+Very Low
+Low
+Nominal
+High
+Very High
+
+Personnel Continuity	
+Very Low
+Low
+Nominal
+High
+Very High
+
+Application Experience	
+Very Low
+Low
+Nominal
+High
+Very High
+
+Platform Experience	
+Very Low
+Low
+Nominal
+High
+Very High
+
+Language and Toolset Experience	
+Very Low
+Low
+Nominal
+High
+Very High
+
+ 
+	
+Process Maturity	
+Very Low
+Low
+Nominal
+High
+Very High
+Extra High
+
+ 
+
+ 
+
+
+Platform
+Time Constraint	
+Nominal
+High
+Very High
+Extra High
+
+Storage Constraint	
+Nominal
+High
+Very High
+Extra High
+
+Platform Volatility	
+Low
+Nominal
+High
+Very High
+
+
+Project
+Use of Software Tools	
+Very Low
+Low
+Nominal
+High
+Very High
+
+Multisite Development	
+Very Low
+Low
+Nominal
+High
+Very High
+Extra High
+
+Required Development Schedule	
+Very Low
+Low
+Nominal
+High
+Very High
+Maintenance 
+Off
+On
+
+
+Software Labor Rates
+Cost per Person-Month (Dollars)
+
+Results               
+
+
+Software Development (Elaboration and Construction)
+
+Effort = 47.2 Person-months
+Schedule = 12.4 Months
+Cost = $18872
+
+Total Equivalent Size = 12800 SLOC
+Effort Adjustment Factor (EAF) = 1.00
+
+Acquisition Phase Distribution
+
+Phase	Effort (Person-months)	Schedule (Months)	Average Staff	Cost (Dollars)
+Inception	2.8	1.5	1.8	$1132
+Elaboration	11.3	4.6	2.4	$4529
+Construction	35.9	7.7	4.6	$14343
+
+Transition
+	5.7	1.5	3.7	$2265
+
+	Staffing Profile
+
+Software Effort Distribution for RUP/MBASE (Person-Months)
+
+Phase/Activity	Inception	Elaboration	Construction	Transition
+Management	0.4	1.4	3.6	0.8
+Environment/CM	0.3	0.9	1.8	0.3
+Requirements	1.1	2.0	2.9	0.2
+Design	0.5	4.1	5.7	0.2
+Implementation	0.2	1.5	12.2	1.1
+Assessment	0.2	1.1	8.6	1.4
+Deployment	0.1	0.3	1.1	1.7
+
+Your output file is at http://softwarecost.org/tools/COCOMO/data/COCOMO_December_2_2026_14_19_14_148837.txt
+
+Created by Ray Madachy at the Naval Postgraduate School. For more information contact him at rjmadach@nps.edu.
