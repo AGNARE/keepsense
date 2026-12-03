@@ -1,0 +1,47 @@
+@startuml usecase
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 13
+skinparam dpi 200
+skinparam style strictuml
+skinparam packageStyle rectangle
+left to right direction
+
+actor "Сотрудник" as E
+actor "Руководитель" as M
+actor "HR" as H
+actor "Владелец" as O
+
+rectangle "KeepSense" {
+  usecase "Пройти пульс-опрос" as UC1
+  usecase "Вести задачи и часы" as UC2
+  usecase "Смотреть радар рисков" as UC3
+  usecase "Открыть карточку сотрудника" as UC4
+  usecase "Предложить меру или премию" as UC5
+  usecase "Согласовать решение" as UC6
+  usecase "Утвердить сверх лимита" as UC7
+  usecase "Управлять бюджетом" as UC8
+  usecase "Импортировать данные" as UC9
+  usecase "Настроить пороги и модель" as UC10
+  usecase "Смотреть результаты мер" as UC11
+}
+
+E --> UC1
+E --> UC2
+M --> UC2
+M --> UC3
+M --> UC5
+H --> UC3
+H --> UC6
+H --> UC9
+H --> UC10
+O --> UC6
+O --> UC8
+O --> UC11
+
+UC3 ..> UC4 : <<include>>
+UC5 ..> UC4 : <<include>>
+UC7 ..> UC6 : <<extend>>
+UC11 ..> UC6 : <<include>>
+@enduml

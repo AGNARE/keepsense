@@ -1,0 +1,119 @@
+@startuml er-model
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 12
+skinparam dpi 200
+skinparam style strictuml
+
+entity "organization" as org {
+  * id : uuid <<PK>>
+  --
+  name : varchar
+  currency : varchar
+  timezone : varchar
+  work_days_mask : smallint
+}
+
+entity "employee" as emp {
+  * id : uuid <<PK>>
+  --
+  organization_id : uuid <<FK>>
+  manager_id : uuid <<FK>>
+  full_name : varchar
+  email : varchar
+  grade : varchar
+  salary : numeric
+  status : varchar
+}
+
+entity "users" as usr {
+  * id : uuid <<PK>>
+  --
+  employee_id : uuid <<FK>>
+  email : varchar
+  role : varchar
+  password_hash : varchar
+  status : varchar
+}
+
+entity "task" as task {
+  * id : uuid <<PK>>
+  --
+  project_id : uuid <<FK>>
+  assignee_id : uuid <<FK>>
+  title : varchar
+  status : varchar
+  estimate_hours : numeric
+  due_date : date
+}
+
+entity "risk_snapshot" as risk {
+  * id : uuid <<PK>>
+  --
+  employee_id : uuid <<FK>>
+  score : integer
+  level : varchar
+  coverage : numeric
+  algorithm : varchar
+  model_version : varchar
+  taken_at : timestamptz
+}
+
+entity "recommendation" as reco {
+  * id : uuid <<PK>>
+  --
+  risk_snapshot_id : uuid <<FK>>
+  segment : varchar
+  text : text
+}
+
+entity "hr_action" as action {
+  * id : uuid <<PK>>
+  --
+  employee_id : uuid <<FK>>
+  budget_id : uuid <<FK>>
+  type : varchar
+  status : varchar
+  amount : numeric
+  due_date : date
+}
+
+entity "budget" as budget {
+  * id : uuid <<PK>>
+  --
+  period_from : date
+  period_to : date
+  amount : numeric
+  reserved : numeric
+  spent : numeric
+}
+
+entity "pulse_round" as round {
+  * id : uuid <<PK>>
+  --
+  template_id : uuid <<FK>>
+  opened_at : timestamptz
+  closed_at : timestamptz
+}
+
+entity "pulse_response" as response {
+  * id : uuid <<PK>>
+  --
+  round_id : uuid <<FK>>
+  employee_id : uuid <<FK>>
+  answers : jsonb
+  submitted_at : timestamptz
+}
+
+org ||--o{ emp
+org ||--o{ task
+emp ||--o| usr
+emp ||--o{ risk
+risk ||--o| reco
+emp ||--o{ action
+budget ||--o{ action
+org ||--o{ round
+round ||--o{ response
+emp ||--o{ response
+@enduml

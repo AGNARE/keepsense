@@ -1,0 +1,48 @@
+@startuml sequence-approval
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 12
+skinparam dpi 200
+skinparam style strictuml
+skinparam sequenceMessageAlign left
+skinparam participantPadding 12
+
+actor "Руководитель" as M
+actor "HR" as H
+actor "Владелец" as O
+participant "Интерфейс\n(SPA)" as UI
+participant "Сервер\n(API)" as API
+database "База данных" as DB
+
+M -> UI : Открыть карточку сотрудника
+UI -> API : GET /risk/{id}
+API -> DB : Последний снимок и рекомендация
+DB --> API : Балл, факторы, покрытие
+API --> UI : Карточка и рекомендация
+M -> UI : Предложить действие
+UI -> API : POST /actions
+activate API
+API -> API : Проверить права и дубли
+API -> DB : Сохранить предложение
+DB --> API : Идентификатор
+API -> API : Выбрать маршрут согласования
+alt Премия выше лимита
+  API -> DB : Уведомление владельцу
+  O -> UI : Открыть очередь
+  UI -> API : POST /actions/{id}/approve
+  API -> API : Проверить автора и лимит
+else Премия в пределах лимита
+  API -> DB : Уведомление HR
+  H -> UI : Открыть очередь
+  UI -> API : POST /actions/{id}/approve
+  API -> API : Проверить автора и лимит
+end
+API -> DB : Статус, резерв бюджета, событие
+DB --> API : Подтверждение
+API --> UI : Карточка действия
+deactivate API
+H -> UI : Отметить выполнение и итог
+UI -> API : POST /actions/{id}/done
+API -> DB : Итог, расход бюджета
+@enduml

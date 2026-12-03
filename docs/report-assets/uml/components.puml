@@ -1,0 +1,36 @@
+@startuml components
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 12
+skinparam dpi 200
+skinparam style strictuml
+
+package "Клиент" {
+  [Одностраничное приложение\nReact + TypeScript] as SPA
+}
+
+package "Серверное приложение (Java)" {
+  [Контроллеры REST API] as API
+  [Политика доступа\nи аутентификация] as SEC
+  [Доменные модули:\norg, projects, signals,\nrisk, reco, actions,\nsurveys, oneonone] as DOM
+  [Планировщик задач] as SCHED
+  [Уведомления и аудит] as NTF
+}
+
+package "ML-сервис (Python)" {
+  [HTTP API оценки] as MLAPI
+  [Модели и объяснение] as MODELS
+}
+
+database "PostgreSQL" as DB
+
+SPA --> API : HTTPS / JSON
+API --> SEC
+SEC --> DOM
+DOM --> DB : JDBC
+DOM --> MLAPI : HTTP, X-Internal-Token
+MLAPI --> MODELS
+SCHED --> DOM
+DOM --> NTF
+@enduml

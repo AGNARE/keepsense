@@ -1,0 +1,118 @@
+@startuml class-domain
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 12
+skinparam dpi 200
+skinparam style strictuml
+skinparam classAttributeIconSize 0
+
+class Organization {
+  - id : UUID
+  - name : String
+  - currency : String
+  - timezone : String
+  - workDaysMask : short
+}
+
+class Employee {
+  - id : UUID
+  - fullName : String
+  - email : String
+  - position : String
+  - grade : Grade
+  - managerId : UUID
+  - salary : BigDecimal
+  - hireDate : LocalDate
+  - status : EmployeeStatus
+}
+
+class User {
+  - id : UUID
+  - email : String
+  - role : Role
+  - status : UserStatus
+  - failedAttempts : int
+  + can(permission) : boolean
+}
+
+class Project {
+  - id : UUID
+  - name : String
+  - status : ProjectStatus
+  - plannedStart : LocalDate
+  - plannedEnd : LocalDate
+}
+
+class Task {
+  - id : UUID
+  - title : String
+  - status : TaskStatus
+  - estimateHours : double
+  - dueDate : LocalDate
+  - reopenCount : int
+}
+
+class SignalSnapshot {
+  - takenAt : Instant
+  - coverage : int
+  - salaryRatio : Double
+  - workloadIndex : Double
+  - kpiScore : Double
+  - missedOneOnOneRatio : Double
+  - overtimeRatio : Double
+}
+
+class RiskSnapshot {
+  - score : Integer
+  - level : RiskLevel
+  - coverage : double
+  - source : RiskSource
+  - algorithm : String
+  - modelVersion : String
+  - factors : List<Factor>
+}
+
+class Recommendation {
+  - segment : RecoSegment
+  - text : String
+  - suggestedType : ActionType
+  - suggestedLevel : RewardLevel
+}
+
+class HrAction {
+  - id : UUID
+  - type : ActionType
+  - status : ActionStatus
+  - amount : BigDecimal
+  - dueDate : LocalDate
+  - selfApproved : boolean
+  + approve(actor, comment)
+  + reject(actor, comment)
+}
+
+class Budget {
+  - id : UUID
+  - amount : BigDecimal
+  - reserved : BigDecimal
+  - spent : BigDecimal
+  + available() : BigDecimal
+}
+
+class PulseRound {
+  - id : UUID
+  - openedAt : Instant
+  - closedAt : Instant
+}
+
+Organization "1" --> "*" Employee : содержит
+Employee "1" --> "0..1" User : имеет
+Employee "1" --> "*" Task : исполняет
+Project "1" --> "*" Task : включает
+Employee "1" --> "*" SignalSnapshot : признаки
+Employee "1" --> "*" RiskSnapshot : оценки
+RiskSnapshot "1" --> "0..1" Recommendation : основание
+Employee "1" --> "*" HrAction : действия
+Budget "1" --> "*" HrAction : резерв
+Organization "1" --> "*" PulseRound : опросы
+@enduml

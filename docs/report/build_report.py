@@ -74,6 +74,7 @@ def heading(doc, text, level=1):
     paragraph.paragraph_format.space_before = Pt(12 if level == 1 else 8)
     paragraph.paragraph_format.space_after = Pt(6 if level == 1 else 4)
     paragraph.paragraph_format.keep_with_next = True
+    paragraph.paragraph_format.keep_together = True
     run = paragraph.add_run(text)
     set_run(run, size=Pt(16) if level == 1 else Pt(14), bold=True, color=ACCENT if level == 1 else DARK)
     return paragraph
@@ -113,7 +114,7 @@ def add_toc(doc):
     add_field(paragraph, 'TOC \\o "1-2" \\h \\z \\u', "Оглавление обновится при открытии документа")
 
 
-def figure(doc, path: Path, caption: str, width_cm: float = 16.0, max_height_cm: float = 19.5):
+def figure(doc, path: Path, caption: str, width_cm: float = 16.0, max_height_cm: float = 18.6):
     if not path.exists():
         raise FileNotFoundError(path)
     from PIL import Image
@@ -164,7 +165,10 @@ def table(doc, headers, rows, caption=None, widths=None, font_size=TABLE_SIZE, s
         set_run(run, size=font_size, bold=True, color=DARK)
         shade(cell, "EAF0FF")
     for row in rows:
-        cells = table_obj.add_row().cells
+        added_row = table_obj.add_row()
+        row_props = added_row._tr.get_or_add_trPr()
+        row_props.append(OxmlElement('w:cantSplit'))
+        cells = added_row.cells
         for index, value in enumerate(row):
             cells[index].text = ""
             paragraph = cells[index].paragraphs[0]

@@ -1,0 +1,30 @@
+@startuml deployment
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 12
+skinparam dpi 200
+skinparam style strictuml
+
+node "Компьютер пользователя" {
+  artifact "Браузер\n(SPA /app)" as BROWSER
+}
+
+node "Сервер приложения" {
+  artifact "backend.jar\nJava 21, Spring Boot" as BACKEND
+  artifact "Статика SPA" as STATIC
+}
+
+node "Сервер ML" {
+  artifact "ml-service\nPython, FastAPI" as ML
+  artifact "Артефакты моделей" as MODELS
+}
+
+database "PostgreSQL 16" as DB
+
+BROWSER --> BACKEND : HTTPS
+BACKEND --> STATIC : раздаёт
+BACKEND --> DB : JDBC
+BACKEND --> ML : HTTP, внутренняя сеть
+ML --> MODELS
+@enduml
