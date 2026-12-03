@@ -1,9 +1,10 @@
 # Обновление оглавления в DOCX и сборка PDF через LibreOffice Kit.
 # Запуск: powershell -File docs\report\tools\finalize_report.ps1
+param([string]$Docx = '', [string]$Pdf = '')
 $ErrorActionPreference = 'Stop'
 $dir = 'C:\Users\Tima\Projects\keepsense\docs\report'
-$docx = Join-Path $dir 'KeepSense_Пояснительная_записка.docx'
-$pdf = Join-Path $dir 'KeepSense_Пояснительная_записка.pdf'
+if (-not $Docx) { $docx = Join-Path $dir 'KeepSense_Пояснительная_записка.docx' } else { $docx = $Docx }
+if (-not $Pdf) { $pdf = Join-Path $dir 'KeepSense_Пояснительная_записка.pdf' } else { $pdf = $Pdf }
 
 $word = New-Object -ComObject Word.Application
 $word.Visible = $false

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from docx import Document
@@ -15,7 +16,7 @@ from docx.shared import Cm, Pt, RGBColor
 ROOT = Path(r"C:\Users\Tima\Projects\keepsense")
 ASSETS = ROOT / "docs/report-assets"
 SHOTS = ASSETS / "shots"
-OUT = ROOT / "docs/report/KeepSense_Пояснительная_записка.docx"
+OUT = Path(os.environ.get("REPORT_OUT", str(ROOT / "docs/report/KeepSense_Пояснительная_записка.docx")))
 OUT.parent.mkdir(parents=True, exist_ok=True)
 
 FONT = "Times New Roman"
