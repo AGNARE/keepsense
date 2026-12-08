@@ -152,7 +152,7 @@ spring:
       on-profile: demo
 keepsense:
   demo:
-    enabled: true
+    enabled: ${KEEPSENSE_DEMO_BANNER:false}
   security:
     secure-cookies: false
 springdoc:
